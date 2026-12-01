@@ -2,6 +2,8 @@
 
 从打印现象出发，用来源、可比较的实验和真实反馈，让 3D 打印经验持续积累。
 
+当前阶段先打通用户用自己的 AI 诊断、保存并找回私人反馈、选择记录贡献给社区的流程。用临时测试数据验收这些环节后，再扩充知识库。
+
 同一个仓库包含知识数据、实验协议、Agent Skills、自动校验与 Cloudflare Pages 静态网站。用户使用自己的 AI 工具；本项目不运营独立 AI 服务。项目为初始版本，**没有把模拟样例当成真实打印结果**；实际收录数量由数据和构建产物计算。
 
 ## 开始使用
@@ -40,6 +42,19 @@ python3 tools/printlab.py new-experiment --id exp-my-first-test --title '我的�
 ```
 
 默认写入被忽略的 `.local/experiments/`。先确认设备、耗材和实际切片设置，再打印和填写观察。优先有效的同盘比较；一盘多个样品仍只是一轮打印。个人记录经用户选择后才公开。首批经验从 A1 mini 起步，数据模型面向社区不同设备和耗材。
+
+## 找回自己的打印记录
+
+在保存记录的项目目录运行以下命令。第二行的 `spool-01` 换成你给这卷耗材起的代号。
+
+```sh
+python3 tools/printlab.py validate --local
+python3 tools/printlab.py history --problem support-removal --spool spool-01
+```
+
+`history` 会先校验私人记录，列出匹配的计划、已完成和中止记录，以及原文件位置、观察摘要和本地订正编号。可以用 `--unit` 指定同一台机器，用 `--printer` 查同型号，用 `--status` 选择状态。未知的设备和料卷只会出现在未限定该条件的查询里。
+
+私人附件的相对路径从 `.local/` 起算，例如记录写 `evidence/run-01/photo.jpg`，文件放入 `.local/evidence/run-01/photo.jpg`。网站和公开资料包只从公共目录构建。使用下载的 Skill 时，在保存私人记录的同一份资料目录查找历史，换版本时保留该目录里的 `.local/`。
 
 ## 参与与可信度
 

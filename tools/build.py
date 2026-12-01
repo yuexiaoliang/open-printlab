@@ -149,17 +149,28 @@ def zip_files(target, items):
             archive.writestr(info,content)
 
 
+def public_files(directory):
+    """Walk distribution inputs without entering private stores or following aliases."""
+    if directory.is_symlink():
+        return
+    for parent, dirs, files in os.walk(directory):
+        dirs[:] = sorted(d for d in dirs if d not in ('.local', '__pycache__'))
+        for name in sorted(files):
+            path = Path(parent) / name
+            if name != '.local' and not path.is_symlink() and path.is_file():
+                yield path
+
+
 def package_skills(root, destination):
     paths=[]
     for skill in sorted((root/'skills').iterdir()):
-        if not (skill/'SKILL.md').exists():continue
+        if skill.name == '.local' or skill.is_symlink() or not (skill/'SKILL.md').is_file():continue
         items=[]
-        for path in sorted(skill.rglob('*')):
-            if path.is_file():items.append((f'{skill.name}/{path.relative_to(skill).as_posix()}',path.read_bytes()))
+        for path in public_files(skill):
+            items.append((f'{skill.name}/{path.relative_to(skill).as_posix()}',path.read_bytes()))
         for directory in ['data','schemas','templates','tools','docs','protocols','evals','governance','website','tests','skills']:
-            for path in sorted((root/directory).rglob('*')):
-                if path.is_file() and '__pycache__' not in path.parts and not path.is_symlink():
-                    items.append((f'{skill.name}/references/repository/{path.relative_to(root).as_posix()}',path.read_bytes()))
+            for path in public_files(root/directory):
+                items.append((f'{skill.name}/references/repository/{path.relative_to(root).as_posix()}',path.read_bytes()))
         for name in ['project.json','requirements.txt','AGENTS.md','LICENSE','CONTRIBUTING.md']:
             items.append((f'{skill.name}/references/repository/{name}',(root/name).read_bytes()))
         target=destination/f'{skill.name}.zip';zip_files(target,items);paths.append(target)
@@ -171,10 +182,14 @@ def build_site(root, output=None, site_url=None):
     if output == root or root.is_relative_to(output):raise ValueError('Refusing unsafe output directory')
     if output.exists():shutil.rmtree(output)
     output.mkdir(parents=True)
-    for source in (root/'website').iterdir():
-        if source.name in ('page-shell.html','README.md'):continue
-        if source.is_dir():shutil.copytree(source,output/source.name)
-        else:shutil.copy2(source,output/source.name)
+    website = root / 'website'
+    for source in public_files(website):
+        relative = source.relative_to(website)
+        if relative.as_posix() in ('page-shell.html', 'README.md'):
+            continue
+        target = output / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
     meta=read_json(root/'project.json');origin=safe_site_url(site_url or os.environ.get('SITE_URL') or meta.get('site_url'))
     catalog={'meta':meta,'problems':records(root,'problems'),'protocols':records(root,'protocols'),'experiments':records(root,'experiments'),'sources':read_json(root/'data/sources.json')}
     meta['generated_from']=knowledge_hash(root)

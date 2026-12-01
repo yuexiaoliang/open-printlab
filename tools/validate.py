@@ -11,6 +11,7 @@ import argparse
 from collections import defaultdict
 from datetime import datetime
 import hashlib
+from itertools import chain
 import json
 import math
 from pathlib import Path, PurePosixPath
@@ -374,109 +375,91 @@ def validate_experiment(record: dict[str, Any], root: Path, *, path: str = "<exp
     return findings
 
 
-def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[dict[str, str]]:
-    """Return deterministic {code,path,message} findings for canonical data.
+RecordMap = dict[str, tuple[dict[str, Any], str]]
 
-    Trusted CI must pass its base checkout or base schemas directory as
-    schema_root when root points at an untrusted contribution checkout. It
-    must also import this module from the trusted checkout rather than execute
-    a contributor's validator.
-    """
-    root = Path(root).resolve()
-    findings: list[dict[str, str]] = []
-    validators = _load_validators(Path(schema_root).resolve() if schema_root is not None else root, findings)
-    if not validators:
-        return findings
-    sources_path = root / "data" / "sources.json"
-    sources = _read_json(root, sources_path, findings)
-    source_ids: set[str] = set()
-    if sources is not None:
-        errors = _schema_findings(validators["sources"], sources, "data/sources.json")
+
+def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012Validator,
+                  findings: list[dict[str, str]], *, private: bool = False) -> RecordMap:
+    records: RecordMap = {}
+    location = _display_path(root, directory)
+    if _has_symlink_component(root, directory) or not _within(root, directory):
+        findings.append(_finding("unsafe_record_path", location, "Record directories must not use symlinks or escape the repository."))
+        return records
+    if private and not directory.exists() and (not directory.parent.exists() or directory.parent.is_dir()):
+        return records
+    if not directory.is_dir():
+        findings.append(_finding("missing_directory", location, "Record directory is missing or is not a directory."))
+        return records
+    for file_path in sorted(directory.rglob("*")):
+        path = _display_path(root, file_path)
+        if file_path.is_symlink():
+            findings.append(_finding("unsafe_record_path", path, "Record paths cannot be symlinks."))
+            continue
+        if file_path.suffix != ".json":
+            if not private and file_path.is_file() and file_path.name != ".gitkeep":
+                findings.append(_finding("unexpected_data_file", path, "Canonical record directories accept JSON records only; keep evidence and documentation in their designated directories."))
+            continue
+        previous = len(findings)
+        record = _read_json(root, file_path, findings)
+        if len(findings) != previous:
+            continue
+        errors = _schema_findings(validator, record, path)
         findings.extend(errors)
-        if not errors:
-            findings.extend(_duplicate_keys(sources, "id", "data/sources.json#", "duplicate_source"))
-            source_ids = {source["id"] for source in sources}
-            for index, source in enumerate(sources):
-                if not _safe_http_url(source["url"]):
-                    findings.append(_finding("unsafe_source_url", f"data/sources.json#/{index}/url", "Source URL must be a safe http(s) URL."))
-    records: dict[str, dict[str, tuple[dict[str, Any], str]]] = {kind: {} for kind in ("problem", "protocol", "experiment")}
-    for kind in records:
-        directory = root / "data" / f"{kind}s"
-        if _has_symlink_component(root, directory) or not _within(root, directory):
-            findings.append(_finding("unsafe_record_path", _display_path(root, directory), "Canonical data directories must not be symlinks or resolve outside the repository."))
+        if errors:
             continue
-        if not directory.is_dir():
-            findings.append(_finding("missing_directory", _display_path(root, directory), "Canonical data directory is missing; an empty experiments directory is valid."))
+        record_id = record["id"]
+        if file_path.stem != record_id:
+            findings.append(_finding("filename_id_mismatch", path, "Record filename must match its stable id."))
+        if record_id in records:
+            findings.append(_finding("duplicate_id", path, f"Duplicate {kind} ID: {record_id}"))
             continue
-        for entry in sorted(directory.rglob("*")):
-            if entry.is_symlink() and entry.suffix != ".json":
-                findings.append(_finding("unsafe_record_path", _display_path(root, entry), "Symlinks are not permitted in canonical data directories."))
-            elif entry.is_file() and entry.suffix != ".json" and entry.name != ".gitkeep":
-                findings.append(_finding("unexpected_data_file", _display_path(root, entry), "Canonical record directories accept JSON records only; keep evidence and documentation in their designated directories."))
-        for file_path in sorted(directory.rglob("*.json")):
-            path = _display_path(root, file_path)
-            record = _read_json(root, file_path, findings)
-            if record is None:
-                continue
-            errors = _schema_findings(validators[kind], record, path)
-            findings.extend(errors)
-            if errors:
-                continue
-            record_id = record["id"]
-            if file_path.stem != record_id:
-                findings.append(_finding("filename_id_mismatch", path, "Record filename must match its stable id."))
-            if record_id in records[kind]:
-                findings.append(_finding("duplicate_id", path, f"Duplicate {kind} ID: {record_id}"))
-                continue
-            records[kind][record_id] = (record, path)
+        records[record_id] = (record, path)
+    return records
 
-    def check_refs(ids: list[str], available: Any, path: str, name: str) -> None:
-        for ref_id in ids:
-            if ref_id not in available:
-                findings.append(_finding("dangling_reference", path, f"Unknown {name} ID: {ref_id}"))
 
-    for record, path in records["problem"].values():
-        check_refs(record["source_ids"], source_ids, path + "#/source_ids", "source")
-        findings.extend(_duplicate_keys(record["hypotheses"], "id", path + "#/hypotheses", "duplicate_hypothesis"))
-        for index, hypothesis in enumerate(record["hypotheses"]):
-            check_refs(hypothesis["source_ids"], source_ids, f"{path}#/hypotheses/{index}/source_ids", "source")
-            if not set(hypothesis["source_ids"]).issubset(record["source_ids"]):
-                findings.append(_finding("unlisted_hypothesis_source", f"{path}#/hypotheses/{index}/source_ids", "Hypothesis sources must also appear in the problem's source_ids."))
-        check_refs(record["evidence"]["experiment_ids"], records["experiment"], path + "#/evidence/experiment_ids", "experiment")
-        for experiment_id in record["evidence"]["experiment_ids"]:
-            linked = records["experiment"].get(experiment_id)
-            if linked and (linked[0]["status"] != "completed" or record["id"] not in linked[0]["problem_ids"]):
-                findings.append(_finding("invalid_problem_evidence", path + "#/evidence/experiment_ids", "Linked experiments must be completed and address this problem."))
-    for record, path in records["protocol"].values():
-        check_refs(record["source_ids"], source_ids, path + "#/source_ids", "source")
-        check_refs(record["applicable_problem_ids"], records["problem"], path + "#/applicable_problem_ids", "problem")
-        findings.extend(_duplicate_keys(record["measurements"], "key", path + "#/measurements", "duplicate_protocol_measurement"))
+def _check_refs(findings: list[dict[str, str]], ids: list[str], available: Any, path: str, name: str) -> None:
+    for ref_id in ids:
+        if ref_id not in available:
+            findings.append(_finding("dangling_reference", path, f"Unknown {name} ID: {ref_id}"))
 
+
+def _check_experiments(root: Path, experiments: RecordMap, problems: RecordMap, protocols: RecordMap,
+                       findings: list[dict[str, str]], *, public: RecordMap | None = None) -> None:
+    """Check one collection, optionally resolving private links against checked public records."""
+    if public is None:
+        public = {}
+    available = public | experiments
     run_owners: dict[str, str] = {}
     evidence_owners: dict[tuple[str, str], str] = {}
     links: dict[str, list[str]] = defaultdict(list)
 
-    def correction_origin(record_id: str) -> str:
+    def correction_origin(record_id: str, collection: RecordMap) -> str:
         visited: set[str] = set()
-        while record_id not in visited and record_id in records["experiment"]:
+        while record_id not in visited and record_id in collection:
             visited.add(record_id)
-            target_id = records["experiment"][record_id][0]["correction_of"]
-            if target_id is None or target_id not in records["experiment"]:
+            target_id = collection[record_id][0]["correction_of"]
+            if target_id is None or target_id not in collection:
                 return record_id
             record_id = target_id
         return record_id  # Cycles are separately rejected below.
 
-    for record_id, (record, path) in records["experiment"].items():
-        check_refs(record["problem_ids"], records["problem"], path + "#/problem_ids", "problem")
-        check_refs([record["protocol_id"]], records["protocol"], path + "#/protocol_id", "protocol")
-        protocol_entry = records["protocol"].get(record["protocol_id"])
-        protocol = protocol_entry[0] if protocol_entry else None
-        if protocol and not set(record["problem_ids"]).issubset(protocol["applicable_problem_ids"]):
-            findings.append(_finding("protocol_scope", path + "#/problem_ids", "Experiment problems are outside this protocol's declared applicability."))
-        findings.extend(_experiment_findings(record, root, path, protocol))
+    # A retained private copy and a published copy may have different attachments.
+    # Keep both sets of evidence linked to their original run.
+    public_references = ((False, item) for item in public.values())
+    current_records = ((True, item) for item in experiments.values())
+    for in_scope, (record, path) in chain(public_references, current_records):
+        record_id = record["id"]
+        if in_scope:
+            _check_refs(findings, record["problem_ids"], problems, path + "#/problem_ids", "problem")
+            _check_refs(findings, [record["protocol_id"]], protocols, path + "#/protocol_id", "protocol")
+            protocol_entry = protocols.get(record["protocol_id"])
+            protocol = protocol_entry[0] if protocol_entry else None
+            if protocol and not set(record["problem_ids"]).issubset(protocol["applicable_problem_ids"]):
+                findings.append(_finding("protocol_scope", path + "#/problem_ids", "Experiment problems are outside this protocol's declared applicability."))
+            findings.extend(_experiment_findings(record, root, path, protocol))
         run_id = record["run"]["id"]
         correction_id = record["correction_of"]
-        origin_id = correction_origin(record_id)
+        origin_id = correction_origin(record_id, available if in_scope else public)
         if run_id in run_owners and origin_id != run_owners[run_id]:
             findings.append(_finding("duplicate_run", path + "#/run/id", f"Run already appears in {run_owners[run_id]}; several specimens on one plate are one run."))
         else:
@@ -485,7 +468,11 @@ def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[
             for attachment in record["attachments"]:
                 if attachment["kind"] not in RAW_EVIDENCE_KINDS:
                     continue
-                for evidence_key in (("sha256", attachment["sha256"]), ("path", attachment["path"])):
+                # Relative files in the public and private stores have distinct roots.
+                path_key = "path"
+                if not in_scope and not _safe_http_url(attachment["path"]):
+                    path_key = "public_path"
+                for evidence_key in (("sha256", attachment["sha256"]), (path_key, attachment["path"])):
                     owner = evidence_owners.get(evidence_key)
                     if owner and owner != origin_id:
                         findings.append(_finding("reused_physical_evidence", path + "#/attachments", f"Evidence is already associated with {owner}; it cannot substantiate a new physical run."))
@@ -494,8 +481,11 @@ def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[
         for relation, target_id in (("replication", record["replication"]["of_experiment_id"]), ("correction", correction_id)):
             if target_id is None:
                 continue
-            links[record_id].append(target_id)
-            target_entry = records["experiment"].get(target_id)
+            if in_scope or record_id not in experiments:
+                links[record_id].append(target_id)
+            if not in_scope:
+                continue  # This public record was validated in its own collection.
+            target_entry = available.get(target_id)
             if target_entry is None:
                 findings.append(_finding("dangling_reference", path + "#/" + relation, f"Unknown experiment ID: {target_id}"))
                 continue
@@ -531,19 +521,78 @@ def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[
 
     def visit(record_id: str) -> None:
         if record_id in active:
-            findings.append(_finding("reference_cycle", records["experiment"][record_id][1], "Correction/replication references contain a cycle."))
+            findings.append(_finding("reference_cycle", available[record_id][1], "Correction/replication references contain a cycle."))
             return
         if record_id in finished:
             return
         active.add(record_id)
         for target_id in links.get(record_id, []):
-            if target_id in records["experiment"]:
+            if target_id in available:
                 visit(target_id)
         active.remove(record_id)
         finished.add(record_id)
 
-    for record_id in records["experiment"]:
+    for record_id in available:
         visit(record_id)
+
+
+def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[dict[str, str]]:
+    """Return deterministic {code,path,message} findings for canonical data.
+
+    Trusted CI must pass its base checkout or base schemas directory as
+    schema_root when root points at an untrusted contribution checkout. It
+    must also import this module from the trusted checkout rather than execute
+    a contributor's validator.
+    """
+    _, findings = _inspect_repository(root, schema_root=schema_root, include_private=False)
+    return findings
+
+
+def read_local_history(root: Path) -> tuple[RecordMap, list[dict[str, str]]]:
+    """Return conforming private records and paths, or findings explaining why they cannot be used."""
+    return _inspect_repository(root, schema_root=None, include_private=True)
+
+
+def _inspect_repository(root: Path, *, schema_root: Path | None, include_private: bool) -> tuple[RecordMap, list[dict[str, str]]]:
+    root = Path(root).resolve()
+    findings: list[dict[str, str]] = []
+    validators = _load_validators(Path(schema_root).resolve() if schema_root is not None else root, findings)
+    if not validators:
+        return {}, findings
+    sources_path = root / "data" / "sources.json"
+    sources = _read_json(root, sources_path, findings)
+    source_ids: set[str] = set()
+    if sources is not None:
+        errors = _schema_findings(validators["sources"], sources, "data/sources.json")
+        findings.extend(errors)
+        if not errors:
+            findings.extend(_duplicate_keys(sources, "id", "data/sources.json#", "duplicate_source"))
+            source_ids = {source["id"] for source in sources}
+            for index, source in enumerate(sources):
+                if not _safe_http_url(source["url"]):
+                    findings.append(_finding("unsafe_source_url", f"data/sources.json#/{index}/url", "Source URL must be a safe http(s) URL."))
+    records = {
+        kind: _load_records(root, root / "data" / f"{kind}s", kind, validators[kind], findings)
+        for kind in ("problem", "protocol", "experiment")
+    }
+    for record, path in records["problem"].values():
+        _check_refs(findings, record["source_ids"], source_ids, path + "#/source_ids", "source")
+        findings.extend(_duplicate_keys(record["hypotheses"], "id", path + "#/hypotheses", "duplicate_hypothesis"))
+        for index, hypothesis in enumerate(record["hypotheses"]):
+            _check_refs(findings, hypothesis["source_ids"], source_ids, f"{path}#/hypotheses/{index}/source_ids", "source")
+            if not set(hypothesis["source_ids"]).issubset(record["source_ids"]):
+                findings.append(_finding("unlisted_hypothesis_source", f"{path}#/hypotheses/{index}/source_ids", "Hypothesis sources must also appear in the problem's source_ids."))
+        _check_refs(findings, record["evidence"]["experiment_ids"], records["experiment"], path + "#/evidence/experiment_ids", "experiment")
+        for experiment_id in record["evidence"]["experiment_ids"]:
+            linked = records["experiment"].get(experiment_id)
+            if linked and (linked[0]["status"] != "completed" or record["id"] not in linked[0]["problem_ids"]):
+                findings.append(_finding("invalid_problem_evidence", path + "#/evidence/experiment_ids", "Linked experiments must be completed and address this problem."))
+    for record, path in records["protocol"].values():
+        _check_refs(findings, record["source_ids"], source_ids, path + "#/source_ids", "source")
+        _check_refs(findings, record["applicable_problem_ids"], records["problem"], path + "#/applicable_problem_ids", "problem")
+        findings.extend(_duplicate_keys(record["measurements"], "key", path + "#/measurements", "duplicate_protocol_measurement"))
+
+    _check_experiments(root, records["experiment"], records["problem"], records["protocol"], findings)
     template_path = root / "templates" / "experiment.json"
     if template_path.exists():
         template = _read_json(root, template_path, findings)
@@ -554,7 +603,18 @@ def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[
                 if template["status"] != "planned":
                     findings.append(_finding("template_is_not_plan", "templates/experiment.json", "The distributable experiment template must remain an unexecuted plan."))
                 findings.extend(_experiment_findings(template, root, "templates/experiment.json", None))
-    return sorted(findings, key=lambda item: (item["path"], item["code"], item["message"]))
+    private_records: RecordMap = {}
+    if include_private and not findings:
+        workspace = root / ".local"
+        private_records = _load_records(root, workspace / "experiments", "experiment", validators["experiment"], findings, private=True)
+        public = records["experiment"]
+        for record_id in private_records.keys() & public.keys():
+            record, path = private_records[record_id]
+            if record["run"]["id"] != public[record_id][0]["run"]["id"]:
+                findings.append(_finding("conflicting_public_id", path, "This experiment ID already identifies a different public run."))
+        if private_records and not findings:
+            _check_experiments(workspace, private_records, records["problem"], records["protocol"], findings, public=public)
+    return ({} if findings else private_records), sorted(findings, key=lambda item: (item["path"], item["code"], item["message"]))
 
 
 def main(argv: list[str] | None = None) -> int:
