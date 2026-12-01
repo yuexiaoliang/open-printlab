@@ -2,13 +2,15 @@
 
 ## 维护方式的决定
 
-打印用户描述现象，诊断助手从项目知识中找出下一步检查。贡献者直接写 Markdown，网站、搜索和助手分发包使用同一份正文。问题与协议分别放在 `data/problems/` 和 `data/protocols/`，来源集中在 `data/sources.md`。文件名保留已有编号，文首的简短 TOML 保存分类、适用条件和来源编号。原始实验及证据沿用现有格式和订正规则。
+打印用户描述现象，诊断助手从项目知识中找出下一步检查。贡献者直接写 Markdown，网站、搜索和助手分发包使用同一份正文。问题与协议分别放在 `data/problems/` 和 `data/protocols/`，来源集中在 `data/sources.md`。文件名保留已有编号，文首的 YAML 属性保存分类、适用条件和来源编号，正文用一级标题写文章名。原始实验及证据沿用现有格式和订正规则。
 
-构建端使用 Python 标准库读取 TOML，使用 markdown-it-py 解析标题、列表和表格并渲染静态 HTML。引入这个库是为了让网站与校验器对同一篇 Markdown 有一致的理解。关闭原始 HTML 解释，贡献内容仅作为数据读取。前端继续使用静态 HTML、CSS 和 JavaScript。[解析器配置说明](https://markdown-it-py.readthedocs.io/en/latest/security.html)
+文档头采用 GitHub Docs 和 Jekyll 使用的约定，即文件开头两行 `---` 之间的 YAML。引入 ruamel.yaml 读取带注释的属性、行内或分行列表；安全模式会拒绝重复键与未注册的类型标签。此前以 `+++` 包围的 TOML 仍由 Python 标准库读取。[GitHub Docs 写作约定](https://docs.github.com/en/contributing/writing-for-github-docs/using-yaml-frontmatter)
+
+构建端使用 markdown-it-py 解析标题、列表和表格并渲染静态 HTML。引入这个库是为了让网站与校验器对同一篇 Markdown 有一致的理解。关闭原始 HTML 解释，贡献内容仅作为数据读取。前端继续使用静态 HTML、CSS 和 JavaScript。[解析器配置说明](https://markdown-it-py.readthedocs.io/en/latest/security.html)
 
 ## 兼容、迁移与回退
 
-1. 先合入能同时读旧 JSON 和 Markdown 的工具、依赖和门禁，再由升级后的目标分支检查迁移内容。两步分别经过原有的维护者审阅。
+1. 先合入能同时读旧 JSON 和 Markdown 的工具、依赖和门禁，再由升级后的目标分支检查迁移内容。两步分别经过原有的维护者审阅。切换到 YAML 文档头也分两步，先发布兼容读取器，再转换文章与模板。迁移时逐篇比较正文和结构化字段；回退时可从对应 Git 版本恢复 TOML 文档头。
 2. 将每篇旧指南及协议逐字段转换，核对来源登记的所有字段。一个编号只有一份正式文件，同一份来源登记也只能选择一种格式。Markdown 正文中的可选补充段落原样进入页面和 AI 资料。
 3. 网站路径、`catalog.json`、每条记录的 `record.json` 和实验 Schema 延续原契约。新草稿记录所用协议原文件的 SHA-256，历史实验保留创建时的版本和哈希。
 4. 回退时先恢复对应版本的知识文件，再回退工具。迁移后的修订先保存其 Markdown 和导出的记录。用现有结构校验、断引用、混合格式重号、坏表格和静态渲染的回归测试验证更改。

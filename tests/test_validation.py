@@ -18,7 +18,7 @@ import unittest
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY / "tools"))
-from validate import read_local_history, validate_experiment, validate_repository  # noqa: E402
+from validate import read_local_history, read_public_library, validate_experiment, validate_repository  # noqa: E402
 
 
 class ValidationTests(unittest.TestCase):
@@ -297,12 +297,12 @@ class ValidationTests(unittest.TestCase):
         path.write_text(text)
         self.assert_conforms()
         for old, new, code in (
-            ('evidence = "reference"', 'evidence = "verified"', "schema"),
-            ('materials = ["any"]', 'materials = ["unregistered"]', "schema"),
-            ('sources = ["test-source"]', 'sources = ["missing"]', "dangling_reference"),
+            ('evidence: reference', 'evidence: verified', "schema"),
+            ('materials: [any]', 'materials: [unregistered]', "schema"),
+            ('sources: [test-source]', 'sources: [missing]', "dangling_reference"),
             ("## 如何识别", "## 错别字", "invalid_markdown"),
-            ('category = "surface"', 'other = true\ncategory = "surface"', "invalid_markdown"),
-            ('evidence = "reference"', 'evidence = "reference"\nevidence = "reference"', "invalid_markdown"),
+            ('category: surface', 'other: true\ncategory: surface', "invalid_markdown"),
+            ('evidence: reference', 'evidence: reference\nevidence: reference', "invalid_markdown"),
             ("编号 `cause-id`", "省略编号", "invalid_markdown"),
         ):
             with self.subTest(old=old, new=new):
@@ -311,6 +311,52 @@ class ValidationTests(unittest.TestCase):
         path.unlink()
         path.symlink_to(REPOSITORY / "templates/problem.md")
         self.assertIn("unsafe_record_path", self.codes())
+
+    def test_yaml_and_legacy_toml_front_matter_give_the_same_record(self) -> None:
+        template = (REPOSITORY / "templates/problem.md").read_text()
+        body = "\n# " + template.split("\n# ", 1)[1].replace("source-id", "test-source")
+        toml = """+++
+category = "surface"
+aliases = ["现象: 示例", "---"]
+materials = ["PLA", "PETG"]
+printers = ["any"]
+evidence = "reference"
+updated_at = "2026-12-01"
+sources = ["test-source"]
++++
+"""
+        yaml = """---
+category: surface
+aliases:
+  - '现象: 示例'
+  - |-
+    ---
+materials: [PLA, PETG]  # 适用材料
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - test-source
+---
+"""
+        path = self.root / "data/problems/format-test.md"
+        path.write_text(toml + body)
+        original, _ = read_public_library(self.root).records["problem"][path.stem]
+        path.write_text(yaml + body)
+        converted, _ = read_public_library(self.root).records["problem"][path.stem]
+        self.assertEqual(converted, original)
+        self.assertEqual(converted["aliases"], ["现象: 示例", "---"])
+
+    def test_invalid_yaml_is_reported_at_the_article_path(self) -> None:
+        template = (REPOSITORY / "templates/protocol.md").read_text()
+        body = "\n# " + template.split("\n# ", 1)[1]
+        path = self.root / "data/protocols/invalid-header.md"
+        for header in ("- item\n---", "123: value\n---", "sources: [broken\n---",
+                       "status: !unknown proposed\n---", "status: proposed\n+++"):
+            with self.subTest(header=header):
+                path.write_text("---\n" + header + "\n" + body)
+                self.assertTrue(any(f["code"] == "invalid_markdown" and f["path"] == "data/protocols/invalid-header.md"
+                                    for f in validate_repository(self.root)))
 
     def test_markdown_tables_reject_wrong_units_and_lost_columns(self) -> None:
         text = (REPOSITORY / "templates/protocol.md").read_text().replace("problem-id", self.problem["id"])

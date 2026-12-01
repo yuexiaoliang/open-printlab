@@ -52,7 +52,7 @@ class DataDrivenBuildTests(unittest.TestCase):
 
         guide = add_article('problem', 'guide-test', {
             'YYYY-MM-DD': '2026-12-01', 'source-id': 'prusa-stringing',
-            '用用户会说的话描述打印问题': '临时排查指南', 'aliases = []': 'aliases = ["检索样例"]',
+            '用用户会说的话描述打印问题': '临时排查指南', 'category: surface': 'aliases: [检索样例]\ncategory: surface',
             '用一段话写出从哪个现象开始排查，以及适用的条件。': '从**切片预览**开始排查。',
         })
         protocol = add_article('protocol', 'protocol-test', {'problem-id': 'guide-test', 'source-id': 'prusa-stringing'})

@@ -1,12 +1,11 @@
-+++
-category = "surface"
-aliases = []
-materials = ["any"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "YYYY-MM-DD"
-sources = ["source-id"]
-+++
+---
+category: surface       # 表面质量
+materials: [any]        # 通用参考，或列出适用材料，如 [PLA, PETG]
+printers: [any]         # 通用参考，或填写具体机型编号
+evidence: reference     # 有来源的参考建议
+updated_at: YYYY-MM-DD
+sources: [source-id]    # 编号见 data/sources.md
+---
 
 # 用用户会说的话描述打印问题
 

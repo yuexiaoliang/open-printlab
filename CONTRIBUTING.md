@@ -5,7 +5,7 @@
 ## 新增打印问题
 
 1. 复制[问题模板](templates/problem.md)到 `data/problems/`。用小写英文和连字符命名，例如 `my-print-problem.md`。文件名就是文章编号，网站链接也使用它。
-2. 在 `+++` 之间填写属性。选一个分类，写下用户可能搜索的别名、适用材料和机型、修订日期及来源编号。`any` 表示通用参考。现有分类为 `adhesion`、`extrusion`、`surface`、`geometry`、`support`、`motion`，材料和机型的可选值见[问题 Schema](schemas/problem.schema.json)。
+2. 在文件开头两行 `---` 之间填写 YAML 属性。按模板选分类、材料、机型，补上修订日期和来源编号。可选的别名可以写成 `aliases: [拉丝, 蜘蛛网]`，方便读者按自己的说法搜索。`any` 表示通用参考。现有分类为 `adhesion`、`extrusion`、`surface`、`geometry`、`support`、`motion`，材料和机型的可选值见[问题 Schema](schemas/problem.schema.json)。
 3. 一级标题写用户看到的现象，下一段概括排查方向。沿用模板的二级标题，用列表写识别特征、关键追问和优先检查。每个候选原因用三级标题，下方沿用模板的“编号”和“依据”一行，接着写能区分原因的检查。需要试打时说明怎样比较和判读。可另加普通段落、小标题、图片说明、表格和链接。
 4. 从[来源登记](data/sources.md)选择编号。引用新资料时在这张 Markdown 表末尾追加一行，填写原始网址、发布方、实际查阅日期和权利说明。候选原因引用的来源也须列在文首。只写自己核对过的内容，保留反例、未知和适用条件。
 5. 运行 `python3 tools/printlab.py check`，提交文章和用到的新来源。构建会更新网站、搜索和两个 AI 技能包。首次配置和本地预览见[项目首页](README.md)。
