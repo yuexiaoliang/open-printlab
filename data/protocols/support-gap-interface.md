@@ -1,8 +1,12 @@
-+++
-problems = ["support-removal"]
-status = "proposed"
-sources = ["prusa-support-material", "prusa-per-model", "ellis-cooling", "prusa-sequential"]
-+++
+---
+problems: [support-removal]
+status: proposed
+sources:
+  - prusa-support-material
+  - prusa-per-model
+  - ellis-cooling
+  - prusa-sequential
+---
 
 # 支撑间距与界面层对照
 

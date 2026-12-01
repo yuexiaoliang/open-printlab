@@ -1,12 +1,15 @@
-+++
-category = "geometry"
-aliases = ["象脚", "大象脚", "底部外扩", "首层尺寸偏大", "elephant foot"]
-materials = ["any"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-elephant-foot", "prusa-first-layer", "prusa-per-model"]
-+++
+---
+category: geometry
+aliases: [象脚, 大象脚, 底部外扩, 首层尺寸偏大, elephant foot]
+materials: [any]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-elephant-foot
+  - prusa-first-layer
+  - prusa-per-model
+---
 
 # 象脚：打印件底部向外扩展
 

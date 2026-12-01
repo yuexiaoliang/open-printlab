@@ -1,8 +1,12 @@
-+++
-problems = ["under-extrusion", "rough-top-surface"]
-status = "proposed"
-sources = ["orca-flow-ratio", "orca-calibration-guide", "ellis-extrusion-multiplier", "ellis-cooling"]
-+++
+---
+problems: [under-extrusion, rough-top-surface]
+status: proposed
+sources:
+  - orca-flow-ratio
+  - orca-calibration-guide
+  - ellis-extrusion-multiplier
+  - ellis-cooling
+---
 
 # 同盘流量系数对照
 

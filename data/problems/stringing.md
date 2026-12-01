@@ -1,12 +1,16 @@
-+++
-category = "surface"
-aliases = ["拉丝", "蜘蛛网", "漏料", "stringing"]
-materials = ["any"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-stringing", "ellis-retraction", "orca-calibration-guide", "klipper-gcodes"]
-+++
+---
+category: surface
+aliases: [拉丝, 蜘蛛网, 漏料, stringing]
+materials: [any]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-stringing
+  - ellis-retraction
+  - orca-calibration-guide
+  - klipper-gcodes
+---
 
 # 拉丝与空移漏料
 

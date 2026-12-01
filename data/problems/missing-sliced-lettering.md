@@ -1,12 +1,14 @@
-+++
-category = "geometry"
-aliases = ["白字没打出来", "切片后只剩一种颜色", "文字缺笔画", "双色文字消失", "missing colored text"]
-materials = ["any"]
-printers = ["bambu-a1-mini"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["bambu-studio-lettering-8937", "prusa-arachne-perimeter-generator"]
-+++
+---
+category: geometry
+aliases: [白字没打出来, 切片后只剩一种颜色, 文字缺笔画, 双色文字消失, missing colored text]
+materials: [any]
+printers: [bambu-a1-mini]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - bambu-studio-lettering-8937
+  - prusa-arachne-perimeter-generator
+---
 
 # 双色小字在切片后消失
 

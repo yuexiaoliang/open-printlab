@@ -1,12 +1,15 @@
-+++
-category = "motion"
-aliases = ["层移", "错层", "层偏移", "layer shift"]
-materials = ["any"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-layer-shifting", "prusa-warping", "prusa-sequential"]
-+++
+---
+category: motion
+aliases: [层移, 错层, 层偏移, layer shift]
+materials: [any]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-layer-shifting
+  - prusa-warping
+  - prusa-sequential
+---
 
 # 层移与整体错位
 

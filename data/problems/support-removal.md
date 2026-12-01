@@ -1,12 +1,15 @@
-+++
-category = "support"
-aliases = ["支撑", "支撑难拆", "支撑底面", "support"]
-materials = ["PLA", "PETG"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-support-material", "prusa-per-model", "ellis-cooling"]
-+++
+---
+category: support
+aliases: [支撑, 支撑难拆, 支撑底面, support]
+materials: [PLA, PETG]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-support-material
+  - prusa-per-model
+  - ellis-cooling
+---
 
 # 支撑难拆与接触面粗糙
 

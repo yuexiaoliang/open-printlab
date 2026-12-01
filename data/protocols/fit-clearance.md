@@ -1,8 +1,11 @@
-+++
-problems = ["dimensional-fit"]
-status = "proposed"
-sources = ["ellis-extrusion-multiplier", "orca-calibration-guide", "ellis-cooling"]
-+++
+---
+problems: [dimensional-fit]
+status: proposed
+sources:
+  - ellis-extrusion-multiplier
+  - orca-calibration-guide
+  - ellis-cooling
+---
 
 # 孔轴与装配间隙对照
 

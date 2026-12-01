@@ -1,12 +1,16 @@
-+++
-category = "extrusion"
-aliases = ["欠挤出", "缺料", "断料纹", "under extrusion"]
-materials = ["any"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-under-extrusion", "prusa-max-volumetric-speed", "orca-flow-ratio", "ellis-extrusion-multiplier"]
-+++
+---
+category: extrusion
+aliases: [欠挤出, 缺料, 断料纹, under extrusion]
+materials: [any]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-under-extrusion
+  - prusa-max-volumetric-speed
+  - orca-flow-ratio
+  - ellis-extrusion-multiplier
+---
 
 # 欠挤出与间歇缺料
 

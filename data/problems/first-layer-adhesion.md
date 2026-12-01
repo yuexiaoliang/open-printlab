@@ -1,12 +1,14 @@
-+++
-category = "adhesion"
-aliases = ["首层", "不粘板", "首层脱落", "first layer"]
-materials = ["any"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-first-layer", "prusa-under-extrusion"]
-+++
+---
+category: adhesion
+aliases: [首层, 不粘板, 首层脱落, first layer]
+materials: [any]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-first-layer
+  - prusa-under-extrusion
+---
 
 # 首层不粘或线条不连续
 

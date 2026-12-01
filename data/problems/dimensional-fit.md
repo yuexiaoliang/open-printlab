@@ -1,12 +1,14 @@
-+++
-category = "geometry"
-aliases = ["尺寸", "公差", "孔太小", "装配", "tolerance"]
-materials = ["PLA", "PETG"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["ellis-extrusion-multiplier", "orca-calibration-guide"]
-+++
+---
+category: geometry
+aliases: [尺寸, 公差, 孔太小, 装配, tolerance]
+materials: [PLA, PETG]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - ellis-extrusion-multiplier
+  - orca-calibration-guide
+---
 
 # 孔轴配合与尺寸偏差
 

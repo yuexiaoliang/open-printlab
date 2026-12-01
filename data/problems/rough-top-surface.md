@@ -1,12 +1,16 @@
-+++
-category = "surface"
-aliases = ["顶面", "表面粗糙", "顶部缝隙", "top surface"]
-materials = ["PLA", "PETG"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["orca-flow-ratio", "ellis-extrusion-multiplier", "ellis-cooling", "prusa-max-volumetric-speed"]
-+++
+---
+category: surface
+aliases: [顶面, 表面粗糙, 顶部缝隙, top surface]
+materials: [PLA, PETG]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - orca-flow-ratio
+  - ellis-extrusion-multiplier
+  - ellis-cooling
+  - prusa-max-volumetric-speed
+---
 
 # 顶面粗糙、缝隙或鼓包
 

@@ -1,12 +1,15 @@
-+++
-category = "adhesion"
-aliases = ["翘边", "翘曲", "warping"]
-materials = ["PLA", "PETG"]
-printers = ["any"]
-evidence = "reference"
-updated_at = "2026-12-01"
-sources = ["prusa-warping", "prusa-first-layer", "ellis-cooling"]
-+++
+---
+category: adhesion
+aliases: [翘边, 翘曲, warping]
+materials: [PLA, PETG]
+printers: [any]
+evidence: reference
+updated_at: 2026-12-01
+sources:
+  - prusa-warping
+  - prusa-first-layer
+  - ellis-cooling
+---
 
 # 边角翘起与底面变形
 
