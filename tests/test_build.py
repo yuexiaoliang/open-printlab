@@ -55,6 +55,8 @@ class DataDrivenBuildTests(unittest.TestCase):
             '用用户会说的话描述打印问题': '临时排查指南', 'aliases = []': 'aliases = ["检索样例"]',
         })
         protocol = add_article('protocol', 'protocol-test', {'problem-id': 'guide-test', 'source-id': 'prusa-stringing'})
+        with (self.root / 'CONTRIBUTING.md').open('a', encoding='utf-8') as guide_doc:
+            guide_doc.write('\n[临时示例模板](templates/problem.md)\n')
         extra = '\n## 补充判断\n\n观察**细节**后再看[测试方案](../protocols/protocol-test.md)。\n\n<i>原样展示</i>\n'
         guide.write_text(guide.read_text() + extra)
         manifest = build_site(self.root, site_url='https://printlab.example')
@@ -65,7 +67,12 @@ class DataDrivenBuildTests(unittest.TestCase):
         self.assertIn('&lt;i&gt;原样展示&lt;/i&gt;', rendered)
         self.assertIn('href="../../protocols/protocol-test/"', rendered)
         self.assertIn('https://help.prusa3d.com/', rendered)
-        self.assertIn(extra.strip(), (page / 'index.md').read_text())
+        self.assertIn(extra.strip(), (site / 'data/problems/guide-test.md').read_text())
+        self.assertIn('../../data/problems/guide-test.md', (page / 'index.md').read_text())
+        self.assertIn('href="../../data/problems/guide-test.md"', rendered)
+        contribution = (site / 'contributing/index.html').read_text()
+        self.assertIn('href="../templates/problem.md"', contribution)
+        self.assertTrue((site / 'templates/problem.md').is_file())
         self.assertIn('临时排查指南', (site / 'index.html').read_text())
         self.assertIn('data/problems/guide-test.md', (site / 'llms.txt').read_text())
         self.assertIn('problems/guide-test/', (site / 'sitemap.xml').read_text())
@@ -127,6 +134,9 @@ class DataDrivenBuildTests(unittest.TestCase):
             nested = self.root / parent / '.local' / 'experiments'
             nested.mkdir(parents=True)
             (nested / 'draft.json').write_bytes(plan_path.read_bytes())
+        private_skill = self.root / 'skills/.local/SKILL.md'
+        private_skill.parent.mkdir()
+        private_skill.write_text(secret_title)
         build_site(self.root, site_url='https://printlab.example')
         for output in site.rglob('*'):
             if output.is_file() and output.suffix != '.zip':
