@@ -11,7 +11,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
-from build import build_site, safe_site_url
+from build import build_site, package_skills, safe_site_url
 from validate import read_public_library, validate_repository
 
 
@@ -77,6 +77,7 @@ class DataDrivenBuildTests(unittest.TestCase):
         self.assertTrue((site / 'templates/problem.md').is_file())
         self.assertIn('临时排查指南', (site / 'index.html').read_text())
         self.assertIn('data/problems/guide-test.md', (site / 'llms.txt').read_text())
+        self.assertIn('检索样例', (site / 'llms.txt').read_text())
         self.assertIn('problems/guide-test/', (site / 'sitemap.xml').read_text())
         self.assertIn('protocols/protocol-test/', manifest['routes'])
         catalog = json.loads((site / 'catalog.json').read_text())
@@ -90,10 +91,16 @@ class DataDrivenBuildTests(unittest.TestCase):
                 for path in (guide, protocol):
                     member = f'{package.stem}/references/repository/{path.relative_to(self.root)}'
                     self.assertEqual(archive.read(member), path.read_bytes())
-        guide.write_text(guide.read_text().replace('观察**细节**', '观察**新细节**'))
+        guide.write_text(guide.read_text().replace('观察**细节**', '观察**新细节**').replace('检索样例', '新的俗称'))
         updated = build_site(self.root)
         self.assertNotEqual(manifest['knowledge_hash'], updated['knowledge_hash'])
         self.assertIn('<strong>新细节</strong>', (page / 'index.html').read_text())
+        reading_copy = (site / 'data/problems/guide-test.md').read_text()
+        self.assertIn('观察**新细节**', reading_copy)
+        self.assertIn('https://help.prusa3d.com/', reading_copy)
+        index = (site / 'llms.txt').read_text()
+        self.assertIn('新的俗称', index)
+        self.assertNotIn('检索样例', index)
 
         # An older JSON checkout and a Markdown checkout can each be read,
         # but a second editable record for the same ID must fail.
@@ -167,6 +174,44 @@ class DataDrivenBuildTests(unittest.TestCase):
         drafts.symlink_to(snapshot / 'data/experiments', target_is_directory=True)
         self.assertNotEqual(create(snapshot, 'misdirected').returncode, 0)
         self.assertFalse((snapshot / 'data/experiments/misdirected.json').exists())
+
+    def test_replacing_tools_keeps_private_project_history(self):
+        temp = Path(self.temp.name)
+        project = temp / 'my prints'
+        project.mkdir()
+
+        def run(tool_root, *args):
+            return subprocess.run(
+                [sys.executable, str(tool_root / 'tools/printlab.py'), *args],
+                cwd=project, capture_output=True, text=True,
+            )
+
+        args = ('new-experiment', '--workspace', '.', '--id', 'my-plan', '--title', 'Temporary draft')
+        created = run(self.root, *args)
+        self.assertEqual(created.returncode, 0, created.stderr)
+        plan = project / '.local/experiments/my-plan.json'
+        original = plan.read_bytes()
+        self.assertFalse((self.root / '.local').exists())
+        self.assertEqual((project / '.local/.gitignore').read_text(), '*\n')
+
+        version = self.root / 'project.json'
+        version.write_text(json.dumps({**json.loads(version.read_text()), 'version': 'next-test-version'}))
+        packages = temp / 'packages'
+        package_skills(self.root, packages)
+        with zipfile.ZipFile(packages / 'print-diagnose.zip') as archive:
+            archive.extractall(temp / 'replacement')
+        replacement = temp / 'replacement/print-diagnose/references/repository'
+        history = run(replacement, 'history', '--workspace', '.', '--status', 'planned')
+        self.assertEqual(history.returncode, 0, history.stderr)
+        row, = json.loads(history.stdout)['records']
+        self.assertEqual(project / row['path'], plan)
+        checked = run(replacement, 'validate', '--local', '--workspace', '.')
+        self.assertEqual(json.loads(checked.stdout)['checked_records'], 1)
+        self.assertNotEqual(run(replacement, *args).returncode, 0)
+        self.assertEqual(plan.read_bytes(), original)
+        self.assertFalse((replacement / '.local').exists())
+        self.assertNotEqual(run(replacement, 'validate', '--workspace', '.').returncode, 0)
+        self.assertNotEqual(run(replacement, 'history', '--workspace', 'missing').returncode, 0)
 
     def test_unconfigured_origin_is_not_indexable(self):
         result=build_site(self.root)

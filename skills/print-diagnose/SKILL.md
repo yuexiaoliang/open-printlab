@@ -1,25 +1,32 @@
 ---
 name: print-diagnose
-description: Diagnose FFF/FDM print defects using the Open PrintLab knowledge sources, machine context and small controlled experiments. Use for stringing, adhesion, extrusion, support, dimensional-fit or motion problems; compare same-plate candidates, interpret supplied print evidence and draft traceable experiment records. Do not apply FFF parameter advice to resin printing.
+description: 用 Open PrintLab 的指南排查 FFF/FDM 3D 打印问题，例如拉丝、首层不粘、双色文字在切片中消失、尺寸偏差或支撑难拆。也适用于设计对照试打、解读打印证据和整理实验记录。树脂打印需要其他工艺的资料。
 ---
 
 # 打印问题诊断
 
-## 找到规范来源
+## 按现象取资料
 
-从本技能目录定位资料根目录 `ROOT`：仓库中使用 `../..`；完整独立分发包中使用 `references/repository/`。确认根目录有 `data/`、`docs/`、`protocols/`、`schemas/`、`tools/` 和 `templates/`。若只有 `SKILL.md`，说明参考包缺失，不能声称已使用完整知识库。
+通过 skills.sh 安装时，知识库在官网。每次新的排查先用网页读取工具或 HTTP GET 打开 [Open PrintLab 指南索引](https://printlab.yuexiaoliang.com/llms.txt)。按用户说的现象匹配标题和摘要，将相对链接按该索引的网址解析，只打开相关指南的完整 Markdown。读其中的优先检查、适用条件和文末对应的原始出处。需要试打时再取匹配的实验方案。索引摘要只能用来选文章。向官网取公开文件只需链接，照片、料卷信息和实验记录留在用户本地。
 
-从用户描述的现象或俗称检索 `ROOT/data/problems/*.md`。先读匹配文章的摘要、优先检查、候选原因和适用条件，用 `ROOT/data/sources.md` 把与该原因对应的编号解析为原始来源链接。需要设计试打时再查 `ROOT/data/protocols/*.md` 和 `ROOT/docs/printing-guide.md`。准备保存或贡献记录时遵循 `ROOT/docs/governance.md`；在 checkout 中同时遵循根目录 `AGENTS.md`。
+离线 ZIP 自带固定版本，优先读技能目录下的 `references/repository/`。在 Open PrintLab 源码仓库中，资料位于本技能目录的 `../..`。用该目录的 `project.json`（项目名 Open PrintLab）和 `data/` 确认是本项目，再读 `data/problems/` 或 `data/protocols/` 下的文章，并从 `data/sources.md` 解析来源编号。用户指定本地版本时沿用该版本。官网无法访问时可读已有的离线包或用户提供的原文，说明采用的版本。索引或正文都未读到时，如实说明缺少的资料。
 
 ## 工作流程
 
 1. 先处理用户眼前的问题。给出最有区分度的一项检查，以及看到不同结果时分别该查哪里。确认用户目标、可接受的取舍和问题现象。沿用已经明确的机器与材料信息，仅询问会改变判断的缺口。对缺失值保留未知及原因；不要猜测喷嘴、材料干燥状态或测量值。
-2. 检索对应问题条目和一手来源，核对来源适用的机型、材料、切片器版本与发布时间。复用个人经验时，从保存记录的 `ROOT` 运行 `python3 tools/printlab.py history --help`，用已知问题、设备或料卷条件筛选。按返回的路径阅读匹配记录及其订正，核对状态、观察、实际设置和证据。若校验报错，先说明哪份记录需要补正。区分资料建议、本次观察和自己的推论，给出来源链接。
+2. 核对指南和一手来源适用的机型、材料与切片器版本。引用实际读到的指南和支持当前判断的原始出处，区分资料建议、本次观察和自己的推论。复用个人经验时核对记录及其订正、实际设置和证据。
 3. 如果知识库尚未覆盖这个现象，明确缺少哪方面的依据。优先索取能改变判断的一张预览、照片或已用设置；使用额外的一手资料时给出实际查到的出处。提出少量竞争解释，并说明现有证据支持什么、下一项检查能排除什么。先做低成本检查；机械故障或供料异常未排除时，不用大幅修改参数掩盖它们。
 4. 需要打印时优先匹配现有协议。选择小型基线与候选，说明变动参数、固定条件、编号、实际生效方式、观察指标和结束条件。只有明确能独立控制的变量才同盘；温度、PA、固件回抽等共享状态要检查切换、复位与必要等待。不可隔离时分盘。
 5. 把参数矩阵和盘面布局分别记录。区分同盘重复、跨盘重复和不同人／设备复验；多个试块不等于多个独立运行。考虑层时间和盘面位置，候选最终回到真实模型及使用排布验证。
 6. 只根据用户提供或工具实际取得的证据记录结果。保留失败、中止和无法测量。视觉评分不替代尺寸或强度测量；尚未打印的计划不得带观察结果或验证标签。
-7. 需要落盘时，从 `ROOT` 运行 `python3 tools/printlab.py new-experiment --help` 创建私人草稿，依模板和 Schema 填写。私人附件相对 `.local/` 存放，保存后运行 `python3 tools/printlab.py validate --local`。用户选定公开贡献后，再对公共仓库执行 `python3 tools/printlab.py check`。
+
+## 保存和找回记录
+
+用户要求保存时，在用户的打印项目中使用被 Git 忽略的 `.local/`。普通排查笔记可放在 `.local/notes/`，写明所用指南的 URL、修订日期或版本。需要将来复核时，在同一私人目录里留存实际引用的原文和附件。再次排查时从这个打印项目查找。
+
+正式实验记录使用仓库或完整 ZIP 里的 `tools/printlab.py`。从用户的打印项目调用该工具，创建用 `new-experiment --workspace .`，查询用 `history --workspace .`，核对用 `validate --local --workspace .`。附件路径相对项目的 `.local/`。工具会记录所用协议的内容摘要。先核对工具使用的协议版本与本次方案一致。轻量安装本身不含此工具，需要正式建档时再使用配有项目依赖的完整工具。旧安装内有记录时，先保留原件，将记录和附件一并复制到打印项目，核对同名文件，再校验和查询。
+
+准备公开贡献时，阅读资料根目录的 `docs/governance.md` 和目标仓库的 `AGENTS.md`。只有用户明确选定的内容才进入公开仓库并运行 `python3 tools/printlab.py check`。
 
 ## 交付形式
 

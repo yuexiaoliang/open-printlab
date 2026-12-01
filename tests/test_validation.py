@@ -138,6 +138,28 @@ class ValidationTests(unittest.TestCase):
         self.assertIn("dangling_reference", self.codes())
         self.assertIn("dangling_reference", {f["code"] for f in read_local_history(self.root)[1]})
 
+    def test_external_workspace_resolves_evidence_inside_its_private_store(self) -> None:
+        record = self.complete()
+        with tempfile.TemporaryDirectory() as printing_project:
+            project = Path(printing_project)
+            store = project / ".local"
+            record_path = store / "experiments" / (record["id"] + ".json")
+            record_path.parent.mkdir(parents=True)
+            record_path.write_text(json.dumps(record))
+            relative = record["attachments"][0]["path"]
+            evidence = store / relative
+            evidence.parent.mkdir(parents=True)
+            shutil.copyfile(self.root / relative, evidence)
+            records, findings = read_local_history(self.root, workspace_root=project)
+            self.assertEqual(findings, [])
+            self.assertEqual(project / records[record["id"]][1], record_path)
+            evidence.unlink()
+            _, findings = read_local_history(self.root, workspace_root=project)
+            self.assertIn("missing_attachment", {f["code"] for f in findings})
+            evidence.symlink_to(self.root / relative)
+            _, findings = read_local_history(self.root, workspace_root=project)
+            self.assertIn("unsafe_attachment_path", {f["code"] for f in findings})
+
     def test_relative_evidence_names_are_local_to_their_store_but_raw_bytes_cannot_be_reused(self) -> None:
         public = self.complete(record_id="public-run")
         self.save_experiment(public)

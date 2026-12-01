@@ -22,37 +22,45 @@
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav"><span>菜单</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
       <nav class="main-nav" id="main-nav" aria-label="主导航">
-        <a href="#agents">AI 打印诊断</a><a href="#library">问题知识库</a><a href="#experiments">实验记录</a><a class="nav-contribute" href="#contribute">参与共建</a>
+        <a href="#agents">安装到 AI</a><a href="#library">问题知识库</a><a href="#experiments">实验记录</a><a class="nav-contribute" href="#contribute">参与共建</a>
       </nav>
     </div>
   </header>
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
+    <section id="agents" class="hero" aria-labelledby="hero-title">
       <div class="hero-inner wrap">
         <div class="hero-copy">
-          <p class="eyebrow light"><span class="status-dot" aria-hidden="true"></span> FFF / FDM · 打印问题诊断</p>
-          <h1 id="hero-title">这次打印，<br><span class="hero-highlight">先查哪里？</span></h1>
-          <p class="hero-description">把看到的现象告诉自己的 AI，找出下一步该查什么。<br>也可以直接读指南，按检查结果逐步缩小原因。</p>
-          <div class="hero-actions"><a class="button button-lime" href="#agents">用自己的 AI 排查</a><a class="button button-ghost" href="#library">按现象查指南</a></div>
-          <p class="hero-footnote"><span class="tiny-cross" aria-hidden="true">＋</span> 面向 FFF 熔融挤出打印 · 中文优先 · 持续共建</p>
+          <p class="eyebrow light">FFF / FDM 打印诊断</p>
+          <h1 id="hero-title">让 AI 帮你<br><span class="hero-highlight">排查打印问题。</span></h1>
+          <p class="hero-description">描述机型、耗材和打印现象，助手会查阅相关指南，告诉你先检查哪里。</p>
+          <a class="hero-library" href="#library">直接查打印指南 <span aria-hidden="true">↘</span></a>
         </div>
-        <figure class="hero-figure">
-          <div class="figure-topline"><span>THE PRINT / THE PROOF</span><span class="figure-index">对照实验</span></div>
-          <svg class="print-illustration" viewBox="0 0 520 420" role="img" aria-labelledby="print-illustration-title print-illustration-description">
-            <title id="print-illustration-title">在同一打印平台上对比两个试件的示意图</title>
-            <desc id="print-illustration-description">两个带有清晰层纹的试件，分别标记 A 和 B，放置在带网格的平台上，表示固定条件、改变变量、记录结果的实验方法。此图不是实际打印照片。</desc>
-            <defs><pattern id="layer-lines" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M0 6.5h8" stroke="#8dac75" stroke-width=".7"/></pattern><pattern id="layer-dark" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M0 6.5h8" stroke="#5c876c" stroke-width=".7"/></pattern></defs>
-            <g fill="none" stroke="#668977" stroke-width=".7" opacity=".42"><path d="m35 272 225-130 225 130-225 130z"/><path d="m60 286 225-130M85 300l225-130M110 315l225-130M135 329l225-130M160 344l225-130M185 358l225-130M210 373l225-130M235 387l225-130M60 257l225 130M85 243l225 130M110 228l225 130M135 214l225 130M160 199l225 130M185 185l225 130M210 170l225 130M235 156l225 130"/></g>
-            <path d="m35 272 225 130 225-130v9L260 411 35 281z" fill="#284a3b"/>
-            <g class="specimen-a"><path d="m107 237 65-38 65 38-65 38z" fill="#c6ed84"/><path d="m107 237 65 38v57l-65-38z" fill="#a1c979"/><path d="m172 275 65-38v57l-65 38z" fill="#6f9d63"/><path d="m107 237 65 38v57l-65-38z" fill="url(#layer-lines)"/><path d="m172 275 65-38v57l-65 38z" fill="url(#layer-dark)"/><path d="m126 193 46-27 46 27-46 27z" fill="#d8f3aa"/><path d="m126 193 46 27v44l-46-27z" fill="#b1d98a"/><path d="m172 220 46-27v44l-46 27z" fill="#7eaa6f"/><path d="m126 193 46 27v44l-46-27z" fill="url(#layer-lines)"/><path d="m172 220 46-27v44l-46 27z" fill="url(#layer-dark)"/><path d="m145 149 27-16 27 16-27 16z" fill="#e2f7bd"/><path d="m145 149 27 16v44l-27-16z" fill="#c2e59b"/><path d="m172 165 27-16v44l-27 16z" fill="#8ab67c"/><path d="m145 149 27 16v44l-27-16z" fill="url(#layer-lines)"/><path d="m172 165 27-16v44l-27 16z" fill="url(#layer-dark)"/></g>
-            <g class="specimen-b"><path d="m283 220 65-38 65 38-65 38z" fill="#dbe5d3"/><path d="m283 220 65 38v57l-65-38z" fill="#abbda5"/><path d="m348 258 65-38v57l-65 38z" fill="#708d75"/><path d="m283 220 65 38v57l-65-38z" fill="url(#layer-lines)"/><path d="m348 258 65-38v57l-65 38z" fill="url(#layer-dark)"/><path d="m302 176 46-27 46 27-46 27z" fill="#e6ecdf"/><path d="m302 176 46 27v44l-46-27z" fill="#bdccb5"/><path d="m348 203 46-27v44l-46 27z" fill="#809a81"/><path d="m302 176 46 27v44l-46-27z" fill="url(#layer-lines)"/><path d="m348 203 46-27v44l-46 27z" fill="url(#layer-dark)"/><path d="m321 132 27-16 27 16-27 16z" fill="#f0f2e8"/><path d="m321 132 27 16v44l-27-16z" fill="#cbd6c1"/><path d="m348 148 27-16v44l-27 16z" fill="#8da88d"/><path d="m321 132 27 16v44l-27-16z" fill="url(#layer-lines)"/><path d="m348 148 27-16v44l-27 16z" fill="url(#layer-dark)"/></g>
-            <g fill="none" stroke="#8cae96" stroke-width="1"><path d="M172 113V66H80"/><path d="M348 96V42h91"/><path d="M398 310h67v37"/><circle cx="172" cy="113" r="3" fill="#c6ed84"/><circle cx="348" cy="96" r="3" fill="#dbe5d3"/></g>
-            <g font-family="ui-monospace, monospace" font-size="12" fill="#aec4b3"><text x="79" y="53">A / BASELINE</text><text x="366" y="29">B / ONE CHANGE</text><text x="407" y="368">COMPARE</text><text x="407" y="385">&amp; RECORD</text></g>
-            <g fill="#c6ed84" font-family="ui-monospace, monospace" font-size="17"><text x="103" y="345">A</text><text x="348" y="342">B</text></g>
-            <g stroke="#5c7d67" stroke-width="1"><path d="M40 30h16M48 22v16M472 99h16M480 91v16"/></g>
-          </svg>
-          <figcaption><span>固定条件 · 比较变量 · 保留结果</span><span>实验方法示意</span></figcaption>
-        </figure>
+
+        <div class="hero-try">
+          <div class="try-heading">
+            <h2>装好后，开一个新对话问</h2>
+            <button type="button" data-copy-target="diagnose-prompt" hidden>复制提问</button>
+          </div>
+          <p id="diagnose-prompt">双色小字切片后只剩底色，先查哪里？请附上指南和出处。</p>
+        </div>
+
+        <section class="install-panel" aria-labelledby="install-title">
+          <header class="install-heading">
+            <h2 id="install-title">安装到 AI Agent</h2>
+            <a href="https://skills.sh/docs/cli" lang="en" aria-label="skills.sh 安装工具说明">skills.sh ↗</a>
+          </header>
+          <p class="install-hint">复制给能运行终端命令的 AI 助手。</p>
+          <div id="install-prompt" class="install-prompt">
+            <p>请用下方命令把 Open PrintLab 装到当前项目，供你使用。先告诉我安装位置，等我确认后执行并验证。</p>
+            <code id="install-command" dir="ltr" lang="en">npx skills add <span>yuexiaoliang/open-printlab</span> <span>--skill print-diagnose</span></code>
+          </div>
+          <div class="install-actions">
+            <button class="button button-lime" type="button" data-copy-target="install-prompt" hidden>复制给 AI 安装</button>
+            <button class="button button-ghost" type="button" data-copy-target="install-command" hidden>复制终端命令</button>
+          </div>
+          <p class="install-meta">终端需要 Node.js 22.20+ <a href="#offline">离线安装</a></p>
+        </section>
+
       </div>
     </section>
 
@@ -70,15 +78,31 @@
       <div class="library-note"><span class="note-symbol" aria-hidden="true">i</span><p><strong>参考指南是排查起点。</strong>其建议来自公开资料；适用性仍取决于你的机器、材料和具体条件。</p><a href="#experiments">了解证据级别</a></div>
     </section>
 
-    <section id="agents" class="agents-section" aria-labelledby="agents-title"><div class="wrap section"><div class="section-heading"><div><p class="eyebrow light">02 / AI DIAGNOSIS</p><h2 id="agents-title">让自己的 AI 帮你排查打印问题。</h2></div><p>把开放的知识和工作方法，<br>带进你正在使用的 AI 工具。</p></div><div class="skill-grid"><article class="skill-card"><div class="skill-topline"><span class="skill-icon" aria-hidden="true">⌕</span><code>print-diagnose</code><span class="tag tag-dark">诊断技能</span></div><h3>从打印现象找到下一步检查。</h3><p>帮助整理打印现象、定位缺失条件，给出有来源的检查顺序和可验证的实验建议。</p><div class="skill-bottom"><span>适合打印用户</span><a class="button button-lime button-small" href="./downloads/print-diagnose.zip" data-download="diagnose" download>下载技能包</a></div></article><article class="skill-card"><div class="skill-topline"><span class="skill-icon" aria-hidden="true">＋</span><code>printlab-maintain</code><span class="tag tag-dark">维护技能</span></div><h3>把新发现，留成可复用的知识。</h3><p>辅助整理来源、检查贡献记录、提出知识库更新，并保留证据与审阅过程。</p><div class="skill-bottom"><span>适合项目贡献者</span><a class="button button-outline-light button-small" href="./downloads/printlab-maintain.zip" data-download="maintain" download>下载技能包</a></div></article></div><div class="skill-howto"><div><span class="eyebrow light">HOW TO START</span><h3>下载 → 按你的工具说明导入 → 描述问题</h3><p>技能包提供工作指引与参考资料。实际可用能力取决于你使用的 AI 工具；AI 分析本身不等于物理实验。</p></div><details class="prompt-example"><summary>一段可以直接使用的提问 <span aria-hidden="true">＋</span></summary><div><p id="diagnose-prompt">帮我排查这个 3D 打印问题。打印机：____；耗材：____；切片软件：____；问题现象：____；已尝试的方法：____。请先列出缺失信息，再给出有来源的检查步骤，并说明哪些结论还需要实验验证。</p><button class="text-link light-link" type="button" data-copy-target="diagnose-prompt" hidden>复制提问</button></div></details></div></div></section>
+    <section id="offline" class="agents-section" aria-labelledby="offline-title">
+      <div class="wrap section">
+        <div class="section-heading"><h2 id="offline-title">离线使用与实验记录</h2></div>
+        <div class="skill-grid">
+          <article class="skill-card">
+            <h3>带一份指南去打印间</h3>
+            <p>离线包自带该版本的指南、实验方案和出处。解压后，把完整的 print-diagnose 文件夹放入助手的技能目录，再开一个新对话。</p>
+            <div class="skill-bottom"><a class="button button-outline-light button-small" href="./downloads/print-diagnose.zip" data-download="diagnose" download>下载离线诊断包</a></div>
+          </article>
+          <article class="skill-card">
+            <h3>把记录留在自己的打印项目里</h3>
+            <p>日常排查可以存成笔记。正式试打用完整包或仓库里的工具建档，记录协议版本，照片和原始读数保存在项目的 .local/ 目录。</p>
+            <div class="skill-bottom"><a class="button button-outline-light button-small" href="./docs/printing-guide.md">阅读打印与记录方法</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
 
     <section id="protocols" class="protocol-section" aria-labelledby="protocol-title"><div class="wrap section"><div class="section-heading"><div><p class="eyebrow">03 / TEST ONE THING AT A TIME</p><h2 id="protocol-title">把一次尝试，变成一个实验。</h2></div><p>先写清变量、条件与记录方式，<br>再开始打印。</p></div><div id="protocol-results" class="protocol-list"><!-- STATIC_PROTOCOLS --></div><p class="section-footnote"><span aria-hidden="true">↳</span> 同盘放置多个试件仍是一次运行；改变全局温度、风扇等条件时，需要按协议分开测试。</p></div></section>
 
     <section id="experiments" class="section experiments-section wrap" aria-labelledby="experiments-title"><div class="section-heading"><div><p class="eyebrow">04 / PRINT RECORDS</p><h2 id="experiments-title">经验，要留下证据。</h2></div><a class="text-link" href="#contribute">我也想参与</a></div><div class="experiments-layout"><div class="evidence-guide"><h3>我们怎样描述可信程度</h3><ol class="evidence-steps"><li><span class="step-mark">01</span><div><strong>参考建议</strong><p>来自注明来源的公开资料，尚不代表本项目实测。</p></div></li><li><span class="step-mark">02</span><div><strong>实验记录</strong><p>记录机器、条件、观察与原始证据，保留失败和未知项。</p></div></li><li><span class="step-mark">03</span><div><strong>独立复测</strong><p>由其他实验者在明确条件下复现，说明结论适用的边界。</p></div></li></ol></div><div id="experiment-results" class="experiment-results"><!-- STATIC_EXPERIMENTS --></div></div></section>
 
-    <section id="contribute" class="section contribute-section wrap" aria-labelledby="contribute-title"><div class="contribute-intro"><p class="eyebrow">05 / LEAVE THE NEXT PERSON A CLUE</p><h2 id="contribute-title">你遇到的问题，<br>也能帮助下一个人。</h2><p>有排查经验时，可以自己写 Markdown，也可以让 AI 帮你起草。审核后，同一篇文章会进入网站和诊断技能包。只有现象或照片时，可以填写旁边的问题报告。</p><p><a class="text-link" href="./contributing/">阅读 Markdown 写作指南</a> · <a class="text-link" href="./templates/problem.md" download>下载问题模板</a></p><div class="contribution-note"><span class="note-symbol" aria-hidden="true">i</span><p>这里生成的是<strong>问题报告草稿</strong>，仅在你的浏览器内处理。下载后检查内容，再自行提交；它不会自动成为实测记录。</p></div><a class="text-link repository-link" href="#" data-repository hidden>前往 GitHub 参与共建</a><details class="experiment-help"><summary>怎样贡献真实实验记录？</summary><p>先阅读对应实验协议，在项目仓库中运行 <code>python3 tools/printlab.py new-experiment --help</code> 查看参数，再创建自己的记录模板。补全条件、观察与原始证据后，运行项目检查并提交审阅。</p><p>问题报告与实验记录分开保存，缺失的数据需要明确说明。</p></details></div><form id="contribution-form" class="contribution-form"><div class="form-heading"><span>问题报告</span><span class="draft-label">DRAFT / 本地草稿</span></div><div class="form-field"><label for="report-title">一句话描述问题 <span aria-hidden="true">*</span></label><input id="report-title" name="title" required maxlength="140" placeholder="例如：PETG 的悬垂底面很粗糙"></div><div class="form-row"><div class="form-field"><label for="report-printer">打印机</label><input id="report-printer" name="printer" maxlength="120" placeholder="品牌与型号，或填未知"></div><div class="form-field"><label for="report-material">耗材</label><input id="report-material" name="material" maxlength="120" placeholder="材料、品牌、是否干燥"></div></div><div class="form-row"><div class="form-field"><label for="report-slicer">切片软件与版本</label><input id="report-slicer" name="slicer" maxlength="120" placeholder="例如：OrcaSlicer + 版本号"></div><div class="form-field"><label for="report-problem">相关问题</label><select id="report-problem" name="problem_id"><option value="">暂不确定 / 其他问题</option><!-- STATIC_PROBLEM_OPTIONS --></select></div></div><div class="form-field"><label for="report-observed">你看到了什么？<span aria-hidden="true">*</span></label><textarea id="report-observed" name="observed" rows="3" required maxlength="6000" placeholder="描述问题出现的位置、频率与打印条件。照片可在正式提交时附上。"></textarea></div><div class="form-field"><label for="report-attempted">已经尝试过什么？</label><textarea id="report-attempted" name="attempted" rows="2" maxlength="6000" placeholder="写下调整了哪些参数，以及变化后的结果。"></textarea></div><div class="form-actions"><button class="button button-dark" type="submit" value="markdown" disabled>下载 Markdown 草稿</button><button class="button button-plain" type="submit" value="json" disabled>下载 JSON</button></div><p id="form-status" class="form-status" role="status" aria-live="polite">草稿不会发送至服务器。真实实验记录请使用仓库模板。</p><noscript><p class="callout">本地草稿下载需要 JavaScript。你也可以按上方字段自行记录，并通过项目仓库提交。</p></noscript></form></section>
+    <section id="contribute" class="section contribute-section wrap" aria-labelledby="contribute-title"><div class="contribute-intro"><p class="eyebrow">05 / LEAVE THE NEXT PERSON A CLUE</p><h2 id="contribute-title">你遇到的问题，<br>也能帮助下一个人。</h2><p>有排查经验时，可以自己写 Markdown，也可以让 AI 帮你起草。审核后，同一篇文章会进入网站和诊断技能包。只有现象或照片时，可以填写旁边的问题报告。</p><p><a class="text-link" href="./contributing/">阅读 Markdown 写作指南</a> · <a class="text-link" href="./templates/problem.md" download>下载问题模板</a> · <a class="text-link" href="./downloads/printlab-maintain.zip" data-download="maintain" download>下载维护技能</a></p><div class="contribution-note"><span class="note-symbol" aria-hidden="true">i</span><p>这里生成的是<strong>问题报告草稿</strong>，仅在你的浏览器内处理。下载后检查内容，再自行提交；它不会自动成为实测记录。</p></div><a class="text-link repository-link" href="#" data-repository hidden>前往 GitHub 参与共建</a><details class="experiment-help"><summary>怎样贡献真实实验记录？</summary><p>先阅读对应实验协议，在项目仓库中运行 <code>python3 tools/printlab.py new-experiment --help</code> 查看参数，再创建自己的记录模板。补全条件、观察与原始证据后，运行项目检查并提交审阅。</p><p>问题报告与实验记录分开保存，缺失的数据需要明确说明。</p></details></div><form id="contribution-form" class="contribution-form"><div class="form-heading"><span>问题报告</span><span class="draft-label">DRAFT / 本地草稿</span></div><div class="form-field"><label for="report-title">一句话描述问题 <span aria-hidden="true">*</span></label><input id="report-title" name="title" required maxlength="140" placeholder="例如：PETG 的悬垂底面很粗糙"></div><div class="form-row"><div class="form-field"><label for="report-printer">打印机</label><input id="report-printer" name="printer" maxlength="120" placeholder="品牌与型号，或填未知"></div><div class="form-field"><label for="report-material">耗材</label><input id="report-material" name="material" maxlength="120" placeholder="材料、品牌、是否干燥"></div></div><div class="form-row"><div class="form-field"><label for="report-slicer">切片软件与版本</label><input id="report-slicer" name="slicer" maxlength="120" placeholder="例如：OrcaSlicer + 版本号"></div><div class="form-field"><label for="report-problem">相关问题</label><select id="report-problem" name="problem_id"><option value="">暂不确定 / 其他问题</option><!-- STATIC_PROBLEM_OPTIONS --></select></div></div><div class="form-field"><label for="report-observed">你看到了什么？<span aria-hidden="true">*</span></label><textarea id="report-observed" name="observed" rows="3" required maxlength="6000" placeholder="描述问题出现的位置、频率与打印条件。照片可在正式提交时附上。"></textarea></div><div class="form-field"><label for="report-attempted">已经尝试过什么？</label><textarea id="report-attempted" name="attempted" rows="2" maxlength="6000" placeholder="写下调整了哪些参数，以及变化后的结果。"></textarea></div><div class="form-actions"><button class="button button-dark" type="submit" value="markdown" disabled>下载 Markdown 草稿</button><button class="button button-plain" type="submit" value="json" disabled>下载 JSON</button></div><p id="form-status" class="form-status" role="status" aria-live="polite">草稿不会发送至服务器。真实实验记录请使用仓库模板。</p><noscript><p class="callout">本地草稿下载需要 JavaScript。你也可以按上方字段自行记录，并通过项目仓库提交。</p></noscript></form></section>
   </main>
-  <footer class="site-footer"><div class="wrap footer-main"><a class="brand footer-brand" href="./"><svg class="brand-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="m6 14 14-8 14 8-14 8zM6 21l14 8 14-8M6 28l14 8 14-8"/></svg><span class="brand-name">Open PrintLab<span>开放打印实验室</span></span></a><p>让一次尝试的价值，<br>不止于一个打印件。</p><nav class="footer-links" aria-label="页脚导航"><a href="./llms.txt">给 AI 的项目索引</a><a href="./downloads/print-diagnose.zip" data-download="diagnose" download>下载诊断技能</a><a href="#" data-repository hidden>GitHub</a></nav></div><div class="wrap footer-bottom"><span>原创知识内容 CC BY 4.0 · 外部资料按原作者许可使用</span><span>OPEN BY DESIGN. BUILT TO BE CHECKED.</span></div></footer>
+  <footer class="site-footer"><div class="wrap footer-main"><a class="brand footer-brand" href="./"><svg class="brand-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="m6 14 14-8 14 8-14 8zM6 21l14 8 14-8M6 28l14 8 14-8"/></svg><span class="brand-name">Open PrintLab<span>开放打印实验室</span></span></a><p>让一次尝试的价值，<br>不止于一个打印件。</p><nav class="footer-links" aria-label="页脚导航"><a href="./llms.txt">给 AI 的项目索引</a><a href="./downloads/print-diagnose.zip" data-download="diagnose" download>下载离线诊断包</a><a href="#" data-repository hidden>GitHub</a></nav></div><div class="wrap footer-bottom"><span>原创知识内容 CC BY 4.0 · 外部资料按原作者许可使用</span><span>OPEN BY DESIGN. BUILT TO BE CHECKED.</span></div></footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

@@ -596,24 +596,24 @@ def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[
     must also import this module from the trusted checkout rather than execute
     a contributor's validator.
     """
-    _, _, findings = _inspect_repository(root, schema_root=schema_root, include_private=False)
+    _, _, findings = _inspect_repository(root, schema_root=schema_root)
     return findings
 
 
-def read_local_history(root: Path) -> tuple[RecordMap, list[dict[str, str]]]:
-    """Return conforming private records and paths, or findings explaining why they cannot be used."""
-    _, records, findings = _inspect_repository(root, schema_root=None, include_private=True)
+def read_local_history(root: Path, *, workspace_root: Path | None = None) -> tuple[RecordMap, list[dict[str, str]]]:
+    """Validate against the installed library and return paths relative to the printing project."""
+    _, records, findings = _inspect_repository(root, workspace_root=workspace_root or root)
     return records, findings
 
 
 def read_public_library(root: Path) -> PublicLibrary:
-    library, _, findings = _inspect_repository(root, schema_root=None, include_private=False)
+    library, _, findings = _inspect_repository(root)
     if findings:
         raise ValueError(json.dumps(findings, ensure_ascii=False))
     return library
 
 
-def _inspect_repository(root: Path, *, schema_root: Path | None, include_private: bool):
+def _inspect_repository(root: Path, *, schema_root: Path | None = None, workspace_root: Path | None = None):
     root = Path(root).resolve()
     findings: list[dict[str, str]] = []
     validators = _load_validators(Path(schema_root).resolve() if schema_root is not None else root, findings)
@@ -675,9 +675,10 @@ def _inspect_repository(root: Path, *, schema_root: Path | None, include_private
                     findings.append(_finding("template_is_not_plan", "templates/experiment.json", "The distributable experiment template must remain an unexecuted plan."))
                 findings.extend(_experiment_findings(template, root, "templates/experiment.json", None))
     private_records: RecordMap = {}
-    if include_private and not findings:
-        workspace = root / ".local"
-        private_records = _load_records(root, workspace / "experiments", "experiment", validators["experiment"], findings, private=True)
+    if workspace_root is not None and not findings:
+        workspace_root = Path(workspace_root).resolve()
+        workspace = workspace_root / ".local"
+        private_records = _load_records(workspace_root, workspace / "experiments", "experiment", validators["experiment"], findings, private=True)
         public = records["experiment"]
         for record_id in private_records.keys() & public.keys():
             record, path = private_records[record_id]
