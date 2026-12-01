@@ -11,13 +11,14 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY / "tools"))
-from validate import validate_experiment, validate_repository  # noqa: E402
+from validate import read_local_history, validate_experiment, validate_repository  # noqa: E402
 
 
 class ValidationTests(unittest.TestCase):
@@ -97,6 +98,129 @@ class ValidationTests(unittest.TestCase):
         self.assert_conforms()
         self.save_experiment(self.plan)
         self.assert_conforms()
+
+    def save_private(self, record: dict) -> None:
+        self.write(f".local/experiments/{record['id']}.json", record)
+
+    def test_private_observations_require_their_own_evidence_and_protocol_units(self) -> None:
+        record = self.complete()
+        self.save_private(record)
+        relative = record["attachments"][0]["path"]
+        private_evidence = self.root / ".local" / relative
+        private_evidence.parent.mkdir(parents=True)
+        # The public path contains the right bytes but cannot mask a missing private attachment.
+        records, findings = read_local_history(self.root)
+        self.assertEqual(records, {})
+        self.assertIn("missing_attachment", {f["code"] for f in findings})
+        shutil.copyfile(self.root / relative, private_evidence)
+        records, findings = read_local_history(self.root)
+        self.assertEqual(findings, [])
+        self.assertEqual(records[record["id"]][0]["observations"], record["observations"])
+        private_evidence.write_bytes(b"changed fixture")
+        record["observations"][0]["measurements"][0]["unit"] = "mm"
+        self.save_private(record)
+        records, findings = read_local_history(self.root)
+        self.assertEqual(records, {})
+        self.assertTrue({"attachment_hash_mismatch", "measurement_unit"} <= {f["code"] for f in findings})
+        self.assert_conforms()
+
+    def test_local_record_can_reference_a_public_run_but_the_public_catalog_is_independent(self) -> None:
+        target = self.complete()
+        self.save_experiment(target)
+        plan = deepcopy(self.plan)
+        plan["replication"] = {"of_experiment_id": target["id"], "independence": "not_assessed"}
+        self.save_private(plan)
+        records, findings = read_local_history(self.root)
+        self.assertEqual(findings, [])
+        self.assertEqual(list(records), [plan["id"]])
+        self.problem["evidence"]["experiment_ids"] = [plan["id"]]
+        self.write("data/problems/support-removal.json", self.problem)
+        self.assertIn("dangling_reference", self.codes())
+        self.assertIn("dangling_reference", {f["code"] for f in read_local_history(self.root)[1]})
+
+    def test_relative_evidence_names_are_local_to_their_store_but_raw_bytes_cannot_be_reused(self) -> None:
+        public = self.complete(record_id="public-run")
+        self.save_experiment(public)
+        private = self.complete(record_id="private-run")
+        attachment = private["attachments"][0]
+        raw = (self.root / attachment["path"]).read_bytes()
+        attachment["path"] = public["attachments"][0]["path"]
+        local_file = self.root / ".local" / attachment["path"]
+        local_file.parent.mkdir(parents=True)
+        local_file.write_bytes(raw)
+        self.save_private(private)
+        self.assertEqual(read_local_history(self.root)[1], [])
+        local_file.write_bytes((self.root / attachment["path"]).read_bytes())
+        attachment["sha256"] = public["attachments"][0]["sha256"]
+        self.save_private(private)
+        self.assertIn("reused_physical_evidence", {f["code"] for f in read_local_history(self.root)[1]})
+        local_copy = deepcopy(public)
+        alternate = local_copy["attachments"][0]
+        alternate["path"] = "evidence/original-before-publication.log"
+        local_bytes = b"synthetic original before removing private details"
+        (self.root / ".local" / alternate["path"]).write_bytes(local_bytes)
+        alternate["sha256"] = hashlib.sha256(local_bytes).hexdigest()
+        self.save_private(local_copy)
+        self.assertIn("reused_physical_evidence", {f["code"] for f in read_local_history(self.root)[1]})
+
+    def test_published_copy_is_one_local_record_and_ids_cannot_hide_a_different_run(self) -> None:
+        self.save_private(self.plan)
+        self.save_experiment(self.plan)
+        records, findings = read_local_history(self.root)
+        self.assertEqual(findings, [])
+        self.assertEqual(list(records), [self.plan["id"]])
+        edited = deepcopy(self.plan)
+        edited["run"]["id"] = "another-fixture-run"
+        self.save_private(edited)
+        self.assertIn("conflicting_public_id", {f["code"] for f in read_local_history(self.root)[1]})
+        edited["id"] = "second-fixture"
+        edited["run"]["id"] = self.plan["run"]["id"]
+        self.save_private(self.plan)
+        self.save_private(edited)
+        self.assertIn("duplicate_run", {f["code"] for f in read_local_history(self.root)[1]})
+
+    def test_empty_invalid_and_symlinked_private_stores_are_distinct(self) -> None:
+        self.assertEqual(read_local_history(self.root), ({}, []))
+        self.assertFalse((self.root / ".local").exists())
+        self.write(".local/experiments/bad.json", None)
+        records, findings = read_local_history(self.root)
+        self.assertEqual(records, {})
+        self.assertIn("schema", {f["code"] for f in findings})
+        self.assert_conforms()
+        directory = self.root / ".local" / "experiments"
+        shutil.rmtree(directory)
+        directory.symlink_to(self.root / "data" / "experiments", target_is_directory=True)
+        self.assertIn("unsafe_record_path", {f["code"] for f in read_local_history(self.root)[1]})
+
+    def test_history_cli_filters_known_conditions_and_retains_failures_and_corrections(self) -> None:
+        run = self.complete()
+        run["status"] = "aborted"
+        run["context"]["printer"]["model"] = {"value": "Demo FFF", "unknown_reason": None}
+        run["context"]["printer"]["unit_id"] = {"value": "unit-a", "unknown_reason": None}
+        run["context"]["material"]["spool_id"] = {"value": "spool-a", "unknown_reason": None}
+        self.save_private(run)
+        shutil.move(self.root / "evidence", self.root / ".local" / "evidence")
+        correction = deepcopy(run)
+        correction.update(id="fixture-correction", correction_of=run["id"], notes=["Synthetic correction for a test."])
+        self.save_private(correction)
+        self.save_private(self.plan)
+
+        def history(*options: str):
+            result = subprocess.run(
+                [sys.executable, str(REPOSITORY / "tools" / "printlab.py"), "--root", str(self.root), "history", *options],
+                capture_output=True, text=True, check=True,
+            )
+            return json.loads(result.stdout)["records"]
+
+        matched = history("--printer", "demo fff", "--unit", "unit-a", "--spool", "spool-a",
+                          "--problem", "support-removal", "--status", "aborted")
+        self.assertEqual({r["id"] for r in matched}, {run["id"], correction["id"]})
+        old = next(row for row in matched if row["id"] == run["id"])
+        self.assertEqual(old["observations"][0]["outcome"], "inconclusive")
+        self.assertEqual(old["local_corrections"], [correction["id"]])
+        self.assertEqual({row["run_id"] for row in matched}, {run["run"]["id"]})
+        self.assertEqual(history("--spool", "another-spool"), [])
+        self.assertEqual(history("--status", "planned")[0]["id"], self.plan["id"])
 
     def test_unknown_fields_rejected_in_every_record_kind(self) -> None:
         for path, base in (

@@ -64,7 +64,7 @@
 
 ## 保存、公开与修订
 
-个人机器和材料档案先保存在 `.local/`。准备贡献时，移除姓名、设备序列号、私有路径等信息，再按 `templates/experiment.json` 与 `schemas/experiment.schema.json` 整理记录。使用根目录 CLI 的 `new-experiment` 帮助了解支持的参数，随后运行 `python3 tools/printlab.py check`。
+个人机器和材料档案先保存在 `.local/`。私人实验用 `python3 tools/printlab.py validate --local` 核对，用 `history` 按问题、设备和料卷查找既有观察。准备贡献时，选择有权公开的记录及附件，移除姓名、设备序列号和私有路径，按公开目录更新附件位置，再运行 `python3 tools/printlab.py check`。
 
 优先保存模型版本、切片工程、预览、实际参数、照片和原始读数。G-code 可作为执行依据，需说明目标机型与配置；其他人应按自己的设备重新切片并检查，不能把它作为跨机器通用文件。
 
