@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "problem",
+  "id": "missing-sliced-lettering",
+  "title": "双色小字在切片后消失",
+  "aliases": [
+    "白字没打出来",
+    "切片后只剩一种颜色",
+    "文字缺笔画",
+    "双色文字消失",
+    "missing colored text"
+  ],
+  "category": "geometry",
+  "summary": "一位 A1 mini 用户在 Bambu Studio 2.4.0.70 中给黑底模型加了白字。同一工程换了文字，有的盘能保留白字，有的盘切片后只用黑料。遇到这类现象，先在预览中找出哪一笔消失了。",
+  "symptoms": [
+    "准备界面能看到双色文字，切片后某些字的细笔画缺失，或者整段文字都成了底色。",
+    "同一工程的多个盘都采用黑底白字配色，只有部分盘缺字。"
+  ],
+  "diagnostic_questions": [
+    "文字在准备界面是什么颜色？切片预览按耗材着色后，把层滑块停在文字所在层，缺失笔画的位置显示哪一路耗材？",
+    "同一工程有没有正常的字或盘可作对照？请保留正常和异常区域在同一视角、同一层的截图。",
+    "实际使用哪个 Bambu Studio 版本、喷嘴直径、层高和墙生成器？文字的笔画宽度及沿 Z 方向的厚度分别是多少？"
+  ],
+  "hypotheses": [
+    {
+      "id": "lettering-stroke-width",
+      "explanation": "原帖贡献者指出，字的细笔画可能在生成墙线时被省略，底色随即填过这块区域。Arachne 能随轮廓调整线宽，仍受最小特征尺寸限制。",
+      "checks": [
+        "复制工程，保留文字、耗材分配、喷嘴和层高，只切换 Classic 与 Arachne。重新切片，在相同字、相同层比较笔画路径。",
+        "复查原帖工程可从第 6 盘和第 9 盘开始。本项目用 Bambu Studio 2.9.2.62、工程中的 0.4 mm 喷嘴和 0.2 mm 层高设置重新切片。第 6、7、8、10 盘仅在 Arachne 下生成了模型本体的白色路径，其余六盘两种设置都有。实物字迹的清晰度仍待验证。",
+        "若两份预览都缺同一笔，再单独试加粗字体。记录哪一笔恢复，以及哪些细节仍然缺失。"
+      ],
+      "source_ids": [
+        "bambu-studio-lettering-8937",
+        "prusa-arachne-perimeter-generator"
+      ]
+    }
+  ],
+  "first_checks": [
+    "先核对文字和底板各自分配的耗材，再按耗材颜色逐层看文字位置。即使全盘用了两种料，也要确认第二种料确实走过缺失的笔画。",
+    "若预览中已经缺笔，先在切片器里排查。若笔画和耗材路径都完整，缺字只出现在实物上，请保留该层预览和实物照片，接下来核对实际换色、出料情况。"
+  ],
+  "experiment_ideas": [
+    "预览已有完整笔画、还需验证实物可读性时，截取原比例的小字和一小块底板试打。保留原方向、层高和材料；比较字形粗细时可把原字与加粗字排在同一盘，标明位置并拍照。一盘计一次打印。"
+  ],
+  "scope": {
+    "process": "FFF",
+    "materials": [
+      "any"
+    ],
+    "printers": [
+      "bambu-a1-mini"
+    ]
+  },
+  "evidence": {
+    "level": "reference",
+    "experiment_ids": []
+  },
+  "source_ids": [
+    "bambu-studio-lettering-8937",
+    "prusa-arachne-perimeter-generator"
+  ],
+  "updated_at": "2026-12-01",
+  "content_license": "CC-BY-4.0"
+}
