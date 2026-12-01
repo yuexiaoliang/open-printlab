@@ -26,7 +26,7 @@ SOURCE_COLUMNS = ("编号", "标题", "网址", "发布方", "访问日期", "�
 class Article:
     record: dict
     source: str
-    body: list[SyntaxTreeNode]
+    blocks: list[SyntaxTreeNode]
 
 
 def inline_text(node: SyntaxTreeNode) -> str:
@@ -153,4 +153,4 @@ def parse_article(text: str, kind: str, record_id: str) -> Article:
         raise ValueError(f"文章缺少属性：{exc.args[0]}") from exc
     if meta:
         raise ValueError(f"未知文章属性：{', '.join(meta)}")
-    return Article(record, text, blocks[2:])
+    return Article(record, text, blocks)

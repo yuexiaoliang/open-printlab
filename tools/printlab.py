@@ -103,13 +103,8 @@ def main():
         print(json.dumps({'packages':[str(p) for p in package_skills(root,args.output or root/'releases')]},ensure_ascii=False))
     elif args.command=='new-experiment':
         if not re.fullmatch(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*',args.id):parser.error('id must be stable lowercase kebab-case')
-        if not re.fullmatch(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*', args.protocol):
-            parser.error('protocol must be a stable protocol ID')
-        from validate import read_public_library
-        library = read_public_library(root)
-        protocols = library.records['protocol']
-        if args.protocol not in protocols:parser.error('Unknown protocol ID')
-        protocol, relative_path = protocols[args.protocol]
+        from validate import read_protocol_for_draft
+        protocol, revision = read_protocol_for_draft(root, args.protocol)
         record=json.loads((root/'templates/experiment.json').read_text(encoding='utf-8'))
         record['id']=args.id;record['run']['id']=args.id+'-run';record['title']=args.title
         record['protocol_id']=protocol['id'];record['problem_ids']=protocol['applicable_problem_ids'];record['purpose']=protocol['summary']
@@ -119,7 +114,7 @@ def main():
             'knowledge_revision': project['knowledge_version'],
             'policy_revision': project['policy_version'],
             'tool_revision': project['version'],
-            'protocol_revision': library.protocol_revisions[relative_path],
+            'protocol_revision': revision,
         }
         for key, value in revisions.items():
             record['versions'][key] = {'value': value, 'unknown_reason': None}

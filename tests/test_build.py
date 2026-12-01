@@ -53,6 +53,7 @@ class DataDrivenBuildTests(unittest.TestCase):
         guide = add_article('problem', 'guide-test', {
             'YYYY-MM-DD': '2026-12-01', 'source-id': 'prusa-stringing',
             '用用户会说的话描述打印问题': '临时排查指南', 'aliases = []': 'aliases = ["检索样例"]',
+            '用一段话写出从哪个现象开始排查，以及适用的条件。': '从**切片预览**开始排查。',
         })
         protocol = add_article('protocol', 'protocol-test', {'problem-id': 'guide-test', 'source-id': 'prusa-stringing'})
         with (self.root / 'CONTRIBUTING.md').open('a', encoding='utf-8') as guide_doc:
@@ -63,6 +64,7 @@ class DataDrivenBuildTests(unittest.TestCase):
         site = self.root / 'dist'
         page = site / 'problems/guide-test'
         rendered = (page / 'index.html').read_text()
+        self.assertIn('<p class="article-lead">从<strong>切片预览</strong>开始排查。</p>', rendered)
         self.assertIn('<strong>细节</strong>', rendered)
         self.assertIn('&lt;i&gt;原样展示&lt;/i&gt;', rendered)
         self.assertIn('href="../../protocols/protocol-test/"', rendered)
@@ -110,7 +112,10 @@ class DataDrivenBuildTests(unittest.TestCase):
         def create(root, experiment_id):
             return cli(root, 'new-experiment', '--id', experiment_id, '--title', secret_title)
 
+        unfinished = self.root / 'data/problems/work-in-progress.md'
+        unfinished.write_text('# Unfinished, unrelated article')
         self.assertEqual(create(self.root, 'local-only').returncode, 0)
+        unfinished.unlink()
         plan_path = self.root / '.local/experiments/local-only.json'
         plan = json.loads(plan_path.read_text())
         _, relative_path = read_public_library(self.root).records['protocol'][plan['protocol_id']]

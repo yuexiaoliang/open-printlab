@@ -395,11 +395,11 @@ class PublicLibrary:
     sources: list = field(default_factory=list)
     records: dict[str, RecordMap] = field(default_factory=dict)
     articles: dict[str, Article] = field(default_factory=dict)
-    protocol_revisions: dict[str, str] = field(default_factory=dict)
 
 
 def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012Validator,
-                  findings: list[dict[str, str]], *, private: bool = False, library: PublicLibrary | None = None) -> RecordMap:
+                  findings: list[dict[str, str]], *, private: bool = False, articles=None,
+                  file_pattern: str = "*", revisions=None) -> RecordMap:
     records: RecordMap = {}
     location = _display_path(root, directory)
     if _has_symlink_component(root, directory) or not _within(root, directory):
@@ -410,7 +410,7 @@ def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012
     if not directory.is_dir():
         findings.append(_finding("missing_directory", location, "Record directory is missing or is not a directory."))
         return records
-    for file_path in sorted(directory.rglob("*")):
+    for file_path in sorted(directory.rglob(file_pattern)):
         path = _display_path(root, file_path)
         if file_path.is_symlink():
             findings.append(_finding("unsafe_record_path", path, "Record paths cannot be symlinks."))
@@ -425,13 +425,13 @@ def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012
                 findings.append(_finding("unexpected_data_file", path, f"Unsupported {kind} record format."))
             continue
         previous = len(findings)
-        revisions = library.protocol_revisions if kind == "protocol" and library is not None else None
         if is_article:
             article = _read_data(root, file_path, findings, lambda text: parse_article(text, kind, file_path.stem), "invalid_markdown", revisions)
             if article is None:
                 continue
             record = article.record
-            library.articles[path] = article
+            if articles is not None:
+                articles[path] = article
         else:
             record = _read_json(root, file_path, findings, revisions=revisions)
         if len(findings) != previous:
@@ -448,6 +448,25 @@ def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012
             continue
         records[record_id] = (record, path)
     return records
+
+
+def read_protocol_for_draft(root: Path, protocol_id: str) -> tuple[dict, str]:
+    """A private plan only needs the chosen protocol, even during other edits."""
+    if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", protocol_id):
+        raise ValueError("Invalid protocol ID")
+    findings = []
+    validators = _load_validators(root, findings)
+    revisions = {}
+    records: RecordMap = {}
+    if validators:
+        records = _load_records(root, root / "data/protocols", "protocol", validators["protocol"], findings,
+                                file_pattern=protocol_id + ".*", revisions=revisions)
+    if findings:
+        raise ValueError(json.dumps(findings, ensure_ascii=False))
+    if protocol_id not in records:
+        raise ValueError(f"Unknown protocol ID: {protocol_id}")
+    protocol, path = records[protocol_id]
+    return protocol, revisions[path]
 
 
 def _check_refs(findings: list[dict[str, str]], ids: list[str], available: Any, path: str, name: str) -> None:
@@ -624,7 +643,7 @@ def _inspect_repository(root: Path, *, schema_root: Path | None, include_private
                 if not _safe_http_url(source["url"]):
                     findings.append(_finding("unsafe_source_url", f"{source_location}#/{index}/url", "Source URL must be a safe http(s) URL."))
     records = library.records = {
-        kind: _load_records(root, root / "data" / f"{kind}s", kind, validators[kind], findings, library=library)
+        kind: _load_records(root, root / "data" / f"{kind}s", kind, validators[kind], findings, articles=library.articles)
         for kind in ("problem", "protocol", "experiment")
     }
     for record, path in records["problem"].values():

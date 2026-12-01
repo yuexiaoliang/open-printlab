@@ -77,7 +77,7 @@ def protocol_card(p):
     return f'''<article class="protocol-card"><div><span class="badge">待实测协议</span><h3><a href="protocols/{esc(p['id'])}/">{esc(p['title'])}</a></h3><p>{esc(p['summary'])}</p></div><span>{len(p['measurements'])} 项观察指标</span></article>'''
 
 
-def detail_problem(p, catalog, body=None, markdown_url="./index.md"):
+def detail_problem(p, catalog, intro, body, markdown_url):
     source_ids = p["source_ids"] + [i for h in p["hypotheses"] for i in h["source_ids"]]
     hypotheses = "".join(f'<section class="hypothesis"><h3>{esc(h["explanation"])}</h3>{list_html(h["checks"])}</section>' for h in p["hypotheses"])
     related = [q for q in catalog["protocols"] if p["id"] in q["applicable_problem_ids"]]
@@ -85,18 +85,18 @@ def detail_problem(p, catalog, body=None, markdown_url="./index.md"):
     if body is None:
         body = f'<section><h2>如何识别</h2>{list_html(p["symptoms"])}</section><section><h2>先确认这些条件</h2>{list_html(p["diagnostic_questions"])}</section><section><h2>先做的检查</h2>{list_html(p["first_checks"])}</section><section><h2>候选原因与排查</h2>{hypotheses}</section><section><h2>需要打印时怎样测试</h2>{list_html(p["experiment_ideas"])}</section>'
     return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/</span><a href="../../#library">问题库</a></nav>
-<header class="article-header"><p class="eyebrow">{esc(LABELS.get(p['category'], p['category']))} · 参考指导</p><h1>{esc(p['title'])}</h1><p class="article-lead">{esc(p['summary'])}</p><p class="article-meta">修订日期 {esc(p['updated_at'])} · {esc(p['content_license'])} · <a href="{esc(markdown_url)}">Markdown</a></p></header>
+<header class="article-header"><p class="eyebrow">{esc(LABELS.get(p['category'], p['category']))} · 参考指导</p>{intro}<p class="article-meta">修订日期 {esc(p['updated_at'])} · {esc(p['content_license'])} · <a href="{esc(markdown_url)}">Markdown</a></p></header>
 <aside class="evidence-note"><strong>适用条件</strong><p>工艺：FFF；材料：{esc('、'.join('通用参考' if v == 'any' else v for v in p['scope']['materials']))}；设备：{esc('、'.join('通用参考' if v == 'any' else v for v in p['scope']['printers']))}。具体参数应结合自己的设备、材料与真实实验确定。</p><p>证据状态：参考资料；本项目关联实测记录 {len(p['evidence']['experiment_ids'])} 条。</p></aside>
 {body}<section><h2>相关实验协议</h2>{related_html if related else '<p>暂无直接关联协议，欢迎补充可比较的实验设计。</p>'}</section>
 {source_section(source_ids,catalog['sources'])}<footer class="article-actions"><a class="button button-primary" href="../../#contribute">贡献测试结果</a><a class="button button-secondary" href="../../#agents">让自己的 AI 使用这些资料</a></footer></article>'''
 
 
-def detail_protocol(p, catalog, body=None, markdown_url="./index.md"):
+def detail_protocol(p, catalog, intro, body, markdown_url):
     measurements = ''.join(f'<tr><td>{esc(m["label"])}</td><td>{esc(m["unit"])}</td><td>{esc(m["method"])}</td></tr>' for m in p['measurements'])
     related = ''.join(f'<li><a href="../../problems/{esc(i)}/">{esc(next(q["title"] for q in catalog["problems"] if q["id"]==i))}</a></li>' for i in p['applicable_problem_ids'])
     if body is None:
         body = f'<section><h2>操作步骤</h2><ol>{"".join(f"<li>{esc(s)}</li>" for s in p["steps"])}</ol></section><section><h2>保持一致的条件</h2>{list_html(p["controlled_conditions"])}</section><section><h2>同盘测试的成立条件</h2>{list_html(p["same_plate"]["allowed_conditions"])}</section><section><h2>需要分开打印的情况</h2>{list_html(p["same_plate"]["separate_run_conditions"])}</section><section><h2>比较时的注意事项</h2>{list_html(p["same_plate"]["cautions"])}</section><section><h2>如何记录结果</h2><div class="table-scroll"><table><thead><tr><th>指标</th><th>单位</th><th>方法</th></tr></thead><tbody>{measurements}</tbody></table></div></section>'
-    return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/</span><a href="../../#protocols">实验协议</a></nav><header class="article-header"><p class="eyebrow">实验协议 · 尚未执行</p><h1>{esc(p['title'])}</h1><p class="article-lead">{esc(p['summary'])}</p><p class="article-meta">{esc(p['content_license'])} · <a href="{esc(markdown_url)}">Markdown</a></p></header><aside class="evidence-note"><strong>这是一份实验设计</strong><p>需要核对切片器版本和按对象设置能力，再选择同盘或分盘执行。计划不代表已经打印成功。</p></aside>
+    return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/</span><a href="../../#protocols">实验协议</a></nav><header class="article-header"><p class="eyebrow">实验协议 · 尚未执行</p>{intro}<p class="article-meta">{esc(p['content_license'])} · <a href="{esc(markdown_url)}">Markdown</a></p></header><aside class="evidence-note"><strong>这是一份实验设计</strong><p>需要核对切片器版本和按对象设置能力，再选择同盘或分盘执行。计划不代表已经打印成功。</p></aside>
 {body}<section><h2>关联问题</h2><ul>{related}</ul></section>{source_section(p['source_ids'],catalog['sources'])}</article>'''
 
 
@@ -257,10 +257,15 @@ def build_site(root, output=None, site_url=None):
             path=f'{group}/{p["id"]}/';routes.append(path)
             _, filename = library.records[p['kind']][p['id']]
             article = library.articles.get(filename)
+            intro = f'<h1>{esc(p["title"])}</h1><p class="article-lead">{esc(p.get("summary", ""))}</p>'
             markdown_url = './index.md'
             markdown = markdown_entry(p, catalog)
             if article:
-                tokens = [token for block in article.body for token in block.to_tokens()]
+                title, lead, *sections = article.blocks
+                lead_tokens = lead.to_tokens()
+                lead_tokens[0].attrSet("class", "article-lead")
+                intro = markdown_html(title.to_tokens() + lead_tokens, filename, path, article_routes)
+                tokens = [token for block in sections for token in block.to_tokens()]
                 body = markdown_html(tokens, filename, path, article_routes)
                 markdown_url = posixpath.relpath(filename, path)
                 reading_copy = article.source.rstrip() + '\n\n## 来源链接\n\n' + '\n'.join(source_links(p, catalog)) + '\n'
@@ -273,9 +278,9 @@ def build_site(root, output=None, site_url=None):
             if group == 'experiments':
                 content = detail_experiment(p)
             elif group == 'problems':
-                content = detail_problem(p, catalog, body, markdown_url)
+                content = detail_problem(p, catalog, intro, body, markdown_url)
             else:
-                content = detail_protocol(p, catalog, body, markdown_url)
+                content = detail_protocol(p, catalog, intro, body, markdown_url)
             structured={'@context':'https://schema.org','@type':'TechArticle','headline':p['title'],'description':p.get('summary',p.get('purpose','')),'inLanguage':'zh-CN','license':'https://creativecommons.org/licenses/by/4.0/','author':{'@type':'Organization','name':'Open PrintLab contributors'},'citation':[s['url'] for s in catalog['sources'] if s['id'] in p.get('source_ids',[])]}
             if p.get('updated_at'):structured['dateModified']=p['updated_at']
             if origin:structured['url']=origin+'/'+path;structured['mainEntityOfPage']=origin+'/'+path
