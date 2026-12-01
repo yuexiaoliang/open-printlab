@@ -1,6 +1,6 @@
 # Open PrintLab — Agent contract
 
-This repository is a Chinese-first, open, evidence-based FFF printing knowledge and experiment project. Read `docs/governance.md` and the relevant schema before changing data. All generated website content and skill reference snapshots must come from canonical repository sources.
+This repository is a Chinese-first FFF print diagnosis assistant. Maintain guides and proposed protocols as Markdown in `data/problems/` and `data/protocols/`. Follow `CONTRIBUTING.md` for authoring and `data/sources.md` for citations. Read `docs/governance.md` and the relevant schema before changing data. All generated website content and skill reference snapshots must come from canonical repository sources.
 
 ## Non-negotiable rules
 

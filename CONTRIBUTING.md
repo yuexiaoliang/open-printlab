@@ -1,26 +1,23 @@
-# 参与贡献
+# 给 Open PrintLab 写一篇指南
 
-先阅读 [Agent 规则](AGENTS.md)、[治理规范](docs/governance.md)、[许可](docs/licensing.md)。可使用任意 AI 工具，最终成果必须通过相同检查。
+如果已经有对应文章，打开它的 `.md` 文件，直接修改需要补充的段落。你可以自己写，也可以让 AI 按下面的步骤起草，再逐条核对建议和出处。[现有问题示例](data/problems/stringing.md)
 
-## 简单参与
+## 新增打印问题
 
-在网站填写问题报告，下载 Markdown 后提交到 GitHub Issue。请提供现象、机器、材料、已尝试的操作与真实照片；不知道的信息直接写未知。网站表单不上传、不代表提交成功。也可以使用仓库 Issue Forms。
+1. 复制[问题模板](templates/problem.md)到 `data/problems/`。用小写英文和连字符命名，例如 `my-print-problem.md`。文件名就是文章编号，网站链接也使用它。
+2. 在 `+++` 之间填写属性。选一个分类，写下用户可能搜索的别名、适用材料和机型、修订日期及来源编号。`any` 表示通用参考。现有分类为 `adhesion`、`extrusion`、`surface`、`geometry`、`support`、`motion`，材料和机型的可选值见[问题 Schema](schemas/problem.schema.json)。
+3. 一级标题写用户看到的现象，下一段概括排查方向。沿用模板的二级标题，用列表写识别特征、关键追问和优先检查。每个候选原因用三级标题，下方沿用模板的“编号”和“依据”一行，接着写能区分原因的检查。需要试打时说明怎样比较和判读。可另加普通段落、小标题、图片说明、表格和链接。
+4. 从[来源登记](data/sources.md)选择编号。引用新资料时在这张 Markdown 表末尾追加一行，填写原始网址、发布方、实际查阅日期和权利说明。候选原因引用的来源也须列在文首。只写自己核对过的内容，保留反例、未知和适用条件。
+5. 运行 `python3 tools/printlab.py check`，提交文章和用到的新来源。构建会更新网站、搜索和两个 AI 技能包。首次配置和本地预览见[项目首页](README.md)。
 
-## Agent / Git 工作流
+例如，补充“切片预览里哪一层开始缺笔”时，可以只改[双色小字指南](data/problems/missing-sliced-lettering.md)里的检查步骤。如果你只有一张照片或一个尚未解释的现象，也可以先提 Issue，写清现象和已知条件。
 
-1. 从 main 新建独立分支。一次 PR 完成一个目标，填写 PR 模板。
-2. 使用 `skills/printlab-maintain/SKILL.md`，按 Schema 新增数据。
-3. 运行 `python3 tools/printlab.py new-experiment --id exp-your-id --title '实验标题'`，草稿默认在被忽略的 `.local/experiments/`。
-4. 补齐计划与真实结果。选定公开内容后才将记录及有权分享的附件放入 `data/experiments/`。
-5. 运行 `python3 tools/printlab.py check`。不要修改规则来消除报错。
-6. 提交 PR，注明实际执行的检查、证据来源、仍未知的条件和是否改变推荐。
+## 贡献试打方案或真实记录
 
-新增问题/协议会自动进入静态页面、搜索、Markdown 与 sitemap，无需修改前端源码。没有真实打印的条目只能保持参考或计划状态。
+- 有可比较的方法时，复制[方案模板](templates/protocol.md)到 `data/protocols/`。列明关联问题、顺序、固定条件、可同盘与需分盘的情况。表格里为每个指标保留稳定的记录键、单位和方法。方案以 `proposed` 进入审阅。
+- 有实际运行时，用 `python3 tools/printlab.py new-experiment --help` 查看草稿命令。未执行时保留计划状态，执行后记录机器、材料、观察和原始证据。附件和私人历史先保存在 `.local/`。只将明确选定且有权分享的记录和附件放入公开目录。
+- 订正时保留原记录，追加关联其编号的订正。一次同盘打印计一次运行。证据和独立复验的判定见[治理规范](docs/governance.md)。
 
-## 原始记录订正
+## 提交审阅
 
-保留原记录，新建订正记录并链接原 ID；修改或删除已有原始实验必须经过受保护流程。不得把一次打印拆成多个独立复现，也不得删除失败结果来提高成功率。
-
-## 规则变更
-
-规范与工具变更请独立提交，说明必要性、对旧数据的影响、迁移/回退和验证。维护者应审核当前 commit；提交新版本后需重新确认。具体门禁见 `docs/governance.md`。
+从目标分支创建分支，一个 PR 说明一个目标、来源、适用条件、实际执行的检查和仍未知的事项。合并前按当前目标分支复核。变更格式、工具或门禁时，另行说明兼容、迁移、回退和负向测试。AI 贡献者同时遵循[仓库规则](AGENTS.md)和[维护技能](skills/printlab-maintain/SKILL.md)。公开内容的使用条件见[许可说明](docs/licensing.md)。

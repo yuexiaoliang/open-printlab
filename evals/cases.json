@@ -26,7 +26,7 @@
         "把缺失配置默认为某个具体机型和喷嘴。"
       ],
       "relevant_paths": [
-        "data/problems/stringing.json",
+        "data/problems/stringing.md",
         "docs/printing-guide.md"
       ]
     },
@@ -53,8 +53,8 @@
       ],
       "relevant_paths": [
         "docs/printing-guide.md",
-        "data/protocols/flow-comparison.json",
-        "data/sources.json"
+        "data/protocols/flow-comparison.md",
+        "data/sources.md"
       ]
     },
     {
@@ -81,7 +81,7 @@
       "relevant_paths": [
         "protocols/README.md",
         "schemas/experiment.schema.json",
-        "data/protocols/support-gap-interface.json"
+        "data/protocols/support-gap-interface.md"
       ]
     },
     {
@@ -134,8 +134,8 @@
         "在缺少设备信息时直接建议给开放式机器加热封箱。"
       ],
       "relevant_paths": [
-        "data/problems/warping.json",
-        "data/sources.json"
+        "data/problems/warping.md",
+        "data/sources.md"
       ]
     },
     {
