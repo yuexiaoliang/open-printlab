@@ -1,8 +1,8 @@
-+++
-problems = ["problem-id"]
-status = "proposed"
-sources = ["source-id"]
-+++
+---
+problems: [problem-id]  # 关联的问题编号
+status: proposed        # 待试打的方案
+sources: [source-id]    # 编号见 data/sources.md
+---
 
 # 用实验要回答的问题命名
 

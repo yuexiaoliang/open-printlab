@@ -30,7 +30,7 @@ lists, paragraphs, tables, code, and blockquotes are styled automatically.
   inside `#experiment-results`.
 - `<!-- STATIC_PROBLEM_OPTIONS -->`: optional `<option>` elements for the report.
 - `{{PROBLEM_COUNT}}`, `{{PROTOCOL_COUNT}}`, `{{EXPERIMENT_COUNT}}`: actual record
-  counts from canonical data. No estimates or fake measurements.
+  counts from the Markdown knowledge library and structured experiment records. No estimates or fake measurements.
 
 The build may render cards using this semantic structure:
 

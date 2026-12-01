@@ -1,63 +1,48 @@
 # Open PrintLab · 开放打印实验室
 
-从打印现象出发，用来源、可比较的实验和真实反馈，让 3D 打印经验持续积累。
+Open PrintLab 是一个中文 FFF / FDM 打印诊断助手。告诉它打印时看到了什么，它会结合机型、耗材和已有证据，帮你决定先查哪里、怎样判断结果。你可以让自己的 AI 使用它，也可以直接在网站或仓库里读同一篇 Markdown 指南。
 
-当前阶段先打通用户用自己的 AI 诊断、保存并找回私人反馈、选择记录贡献给社区的流程。用临时测试数据验收这些环节后，再扩充知识库。
+## 带着打印问题来
 
-同一个仓库包含知识数据、实验协议、Agent Skills、自动校验与 Cloudflare Pages 静态网站。用户使用自己的 AI 工具；本项目不运营独立 AI 服务。项目为初始版本，**没有把模拟样例当成真实打印结果**；实际收录数量由数据和构建产物计算。
+例如，遇到“双色小字切片后只剩底色”，先在切片预览里按耗材着色，找到笔画缺失的那一层。如果预览里就没有这段路径，先查文字几何和墙生成方式。如果路径完整而实物缺字，再查换色和出料。[阅读完整排查过程](data/problems/missing-sliced-lettering.md)。
 
-## 开始使用
+- **让 AI 一起查**　把仓库交给能读取文件的 AI，让它按诊断技能处理你的问题。也可以从网站下载完整的 `print-diagnose` 包，按宿主工具说明导入。[诊断技能](skills/print-diagnose/SKILL.md)
+- **自己查指南**　按现象浏览问题。每篇都有优先检查、候选原因、适用条件和来源。[打印问题](data/problems/) · [来源登记](data/sources.md)
+- **需要试打时**　选一个能区分原因的小对照，写下怎样判读结果。每份方案标明哪些条件能同盘比较。[实验方案](data/protocols/)
+
+遇到拉丝时，可以先告诉 AI 你已经观察到了什么。
+
+> 我的 A1 mini 打 PETG，两个柱子之间全是细丝。同一盘增加柱子后更明显。我还没记干燥时间，想知道先检查什么，以及看到什么结果再决定调不调回抽。
+
+## 写一篇，AI 和网站都能用
+
+在 Markdown 里直接修改一句排查建议，或复制模板新增指南。用自己的话写，也可以让 AI 按同一套规范起草。提交后，构建会把正文排成网页，把标题、别名和现象放进搜索，并把原文带入诊断技能包。[贡献指南](CONTRIBUTING.md) · [问题模板](templates/problem.md) · [实验方案模板](templates/protocol.md)
+
+问题和方案分别以 `data/problems/*.md` 和 `data/protocols/*.md` 为准。来源在 `data/sources.md` 登记。真实实验的机器设置、测量和附件需要能逐项核对，使用结构化实验记录。参考建议、切片预览观察和实物结果分别标明依据。
+
+## 在本地构建网站
+
+使用 Python 3.11 或更新版本；完整检查还需要 Node.js。
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 tools/printlab.py check
 python3 tools/printlab.py build
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-构建输出在 `dist/`。正式发布使用 `SITE_URL` 或 `build --site-url https://正式域名`，详见 [Cloudflare 部署](docs/deployment.md)。未指定正式域名时生成不可索引的预览。
+打开 [本地网站](http://127.0.0.1:8000/)。构建同时生成网页、搜索目录、给 AI 的 `llms.txt` 和 `dist/downloads/` 下的完整技能包。正式发布时配置项目域名。[部署说明](docs/deployment.md)
 
-## 内容随数据自动生长
-
-在 `data/problems/`、`data/protocols/`、`data/experiments/` 增加符合 Schema 的 JSON，构建自动生成独立页面、首页入口、计数、搜索数据、Markdown、JSON、sitemap、llms.txt 与完整 Skill 资料包。无需修改 HTML 或 JS 中的清单。测试会新增一个临时问题并核对所有发现入口。
-
-| 目录 | 职责 |
-| --- | --- |
-| `data/` | 来源、问题、协议及真实实验的唯一结构化来源 |
-| `schemas/` | 严格字段、单位、状态与关联关系 |
-| `tools/` | 所有 Agent 共享的校验、构建、打包与草稿命令 |
-| `skills/print-diagnose/` | 诊断、实验规划、判读与反馈 |
-| `skills/printlab-maintain/` | 按统一契约维护项目 |
-| `website/` | 展示模板与渐进增强交互；不维护第二份知识 |
-| `evals/` | Agent 行为场景，不等于已完成评测 |
-| `tests/` | 数据/治理/构建的可执行回归测试 |
-
-## 用自己的 AI
-
-完整 checkout 中读取对应 `SKILL.md`；或运行 `python3 tools/printlab.py package`，将生成的完整能力包交给支持 Agent Skills 的工具。不要只复制入口文件。发布包带同一版本的规范、资料与工具；安装包不会自动赋予网络、脚本或打印机权限。资料可供只读 AI 使用，操作能力取决于宿主工具。
-
-## 建立一份真实实验
+## 保存自己的实验
 
 ```sh
 python3 tools/printlab.py new-experiment --id exp-my-first-test --title '我的第一份对照实验'
-```
-
-默认写入被忽略的 `.local/experiments/`。先确认设备、耗材和实际切片设置，再打印和填写观察。优先有效的同盘比较；一盘多个样品仍只是一轮打印。个人记录经用户选择后才公开。首批经验从 A1 mini 起步，数据模型面向社区不同设备和耗材。
-
-## 找回自己的打印记录
-
-在保存记录的项目目录运行以下命令。第二行的 `spool-01` 换成你给这卷耗材起的代号。
-
-```sh
 python3 tools/printlab.py validate --local
 python3 tools/printlab.py history --problem support-removal --spool spool-01
 ```
 
-`history` 会先校验私人记录，列出匹配的计划、已完成和中止记录，以及原文件位置、观察摘要和本地订正编号。可以用 `--unit` 指定同一台机器，用 `--printer` 查同型号，用 `--status` 选择状态。未知的设备和料卷只会出现在未限定该条件的查询里。
+记录默认在被忽略的 `.local/experiments/`，附件路径相对 `.local/`。查询时把 `spool-01` 换成自己的料卷代号。一个打印盘计一次运行。选定公开内容后再提交社区审阅，失败和订正也应保留。[打印与记录方法](docs/printing-guide.md)
 
-私人附件的相对路径从 `.local/` 起算，例如记录写 `evidence/run-01/photo.jpg`，文件放入 `.local/evidence/run-01/photo.jpg`。网站和公开资料包只从公共目录构建。使用下载的 Skill 时，在保存私人记录的同一份资料目录查找历史，换版本时保留该目录里的 `.local/`。
-
-## 参与与可信度
-
-阅读 [贡献指南](CONTRIBUTING.md)、[Agent 规则](AGENTS.md)、[治理规范](docs/governance.md)。格式合格、AI 审阅和实际打印复现分别记录。失败、反例和未知必须保留。GitHub 分支保护需要在平台中真正启用；仅有配置文件不代表已强制执行。
-
-代码/Schema/Skill 指令 MIT，原创知识内容 CC BY 4.0；外部来源保留原许可。见 [许可说明](docs/licensing.md)。
+原创知识内容采用 CC BY 4.0，代码、Schema 和技能指令采用 MIT。[许可](docs/licensing.md) · [项目治理](docs/governance.md)

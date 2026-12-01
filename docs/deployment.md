@@ -1,6 +1,6 @@
 # GitHub 与 Cloudflare Pages 部署
 
-仓库：https://github.com/yuexiaoliang/open-printlab 。网站是数据驱动的静态构建，不需要模型服务、数据库或服务器端密钥。
+仓库：https://github.com/yuexiaoliang/open-printlab 。网站从 Markdown 指南、方案和公开实验记录静态构建，不需要模型服务、数据库或服务器端密钥。
 
 ## 本地构建
 
@@ -19,7 +19,7 @@ python3 tools/printlab.py build --site-url https://你的正式域名
 3. Build command：`python3 -m pip install -r requirements.txt && python3 tools/printlab.py check && python3 tools/printlab.py build`。
 4. Build output directory：`dist`。Python 版本设为 3.12。
 5. 仅在生产环境设置 `SITE_URL` 为 Cloudflare 实际分配的正式 `.pages.dev` 地址或已绑定自定义域名。预览环境不要设置 `SITE_URL`，保持 noindex。
-6. 构建并确认正式 URL、每个问题页、robots、sitemap 和下载包。后续合规数据提交会重新构建全部内容，无需修改页面源码。
+6. 构建并确认正式 URL、每个问题页、robots、sitemap 和下载包。后续的文章或实验记录提交会重新构建全部内容，无需修改页面源码。
 
 `wrangler.toml` 声明静态输出目录。已有 Git 集成可按 Cloudflare 官方支持用 `wrangler pages deploy dist --project-name open-printlab` 手动发布；不要为方便发布切换或扩权已有账号。首次 Git 授权、选账号与自定义域名是账户配置步骤。
 

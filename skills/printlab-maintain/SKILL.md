@@ -9,12 +9,12 @@ description: Maintain the Open PrintLab repository by checking primary sources, 
 
 从本技能目录定位 `ROOT`：仓库中使用 `../..`；完整独立分发包中使用 `references/repository/`。确认 `data/`、`docs/`、`protocols/`、`schemas/`、`tools/` 和 `templates/` 完整。独立分发包是版本快照；准备正式贡献时在目标仓库 checkout 上复核最新规范并编辑，不在安装副本中修改后直接覆盖远端。
 
-先读根目录 `AGENTS.md`（存在时）、`ROOT/docs/governance.md`、`ROOT/docs/implementation-contract.md` 和拟修改对象对应的 schema。需要理解打印实验时读 `ROOT/docs/printing-guide.md`。不维护技能私有的第二份参数或知识表。
+写文章先读 `ROOT/CONTRIBUTING.md`，用 `ROOT/templates/problem.md` 或 `ROOT/templates/protocol.md` 起稿。问题、方案和来源的正式文本均为 Markdown。遵循根目录 `AGENTS.md`、`ROOT/docs/governance.md` 和相应 schema。变更格式时读 `ROOT/docs/implementation-contract.md`。需要理解打印实验时读 `ROOT/docs/printing-guide.md`。不维护技能私有的第二份参数或知识表。
 
 ## 审查与修改
 
 1. 明确本次是资料修订、协议提案、真实实验贡献还是规范变更，列出受影响的规范文件。只在该范围内修改。先阅读现有数据与引用，保留未涉及的改动。
-2. 对新增事实核对一手来源、适用机型／材料／版本，补齐 `data/sources.json` 的 URL、发布方、实际访问日期和权利说明。使用原创摘要，不搬运来源全文或未获许可的图片。无法访问时说明限制，不伪造查阅日期。
+2. 对新增事实核对一手来源、适用机型／材料／版本，补齐 `data/sources.md` 的 URL、发布方、实际访问日期和权利说明。使用原创摘要，不搬运来源全文或未获许可的图片。无法访问时说明限制，不伪造查阅日期。
 3. 审查实验的方案、运行、试件关系；核对实际参数、工程版本、布局、测量方法及证据附件。把同盘对照与独立复验分开；保留未知原因和不支持结论的结果。不要从校验通过推断证据真实。
 4. 计划记录不能填实测观察。没有实物结果时保持参考／提案状态。对原始记录纠错时保留历史并建立关联，不静默覆盖观测、删除失败或把推论写成读数。
 5. 检查个人 `.local/` 草稿是否已被明确选作公开贡献，并移除个人信息、凭据、设备序列号和私有路径。不要因附件要求而泄露未授权资料。

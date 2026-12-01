@@ -297,12 +297,12 @@ class ValidationTests(unittest.TestCase):
         path.write_text(text)
         self.assert_conforms()
         for old, new, code in (
-            ('evidence = "reference"', 'evidence = "verified"', "schema"),
-            ('materials = ["any"]', 'materials = ["unregistered"]', "schema"),
-            ('sources = ["test-source"]', 'sources = ["missing"]', "dangling_reference"),
+            ('evidence: reference', 'evidence: verified', "schema"),
+            ('materials: [any]', 'materials: [unregistered]', "schema"),
+            ('sources: [test-source]', 'sources: [missing]', "dangling_reference"),
             ("## 如何识别", "## 错别字", "invalid_markdown"),
-            ('category = "surface"', 'other = true\ncategory = "surface"', "invalid_markdown"),
-            ('evidence = "reference"', 'evidence = "reference"\nevidence = "reference"', "invalid_markdown"),
+            ('category: surface', 'other: true\ncategory: surface', "invalid_markdown"),
+            ('evidence: reference', 'evidence: reference\nevidence: reference', "invalid_markdown"),
             ("编号 `cause-id`", "省略编号", "invalid_markdown"),
         ):
             with self.subTest(old=old, new=new):

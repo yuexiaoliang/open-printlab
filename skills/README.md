@@ -9,7 +9,7 @@
 
 ## 完整使用
 
-能访问 checkout 的 AI 从技能目录向上两级读取仓库规范。独立分发包则将完整源码快照放在技能的 `references/repository/`，包含规范数据、文档、协议、schema、CLI、模板、评测和测试等依赖。
+能访问 checkout 的 AI 从技能目录向上两级读取仓库规范。独立分发包则将完整源码快照放在技能的 `references/repository/`，包含同一份 Markdown 问题指南、实验方案、来源登记以及 schema、CLI、模板、评测和测试。
 
 **不要只复制 `SKILL.md`。** 单独的指令文件缺少知识、协议和校验工具，不能提供本项目约定的完整行为。使用根目录的 `python3 tools/printlab.py package` 生成分发包；包内快照有自己的版本，正式贡献需回到目标仓库 checkout 复核和修改。
 
