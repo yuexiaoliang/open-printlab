@@ -1,0 +1,13 @@
+.local/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+dist/
+releases/
+node_modules/
+.wrangler/
+.env
+.env.*
+.openai/
+*.log

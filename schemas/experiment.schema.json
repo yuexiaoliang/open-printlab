@@ -1,0 +1,564 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:open-printlab:schema:experiment:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "const": "experiment"
+    },
+    "id": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+    },
+    "title": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "completed",
+        "aborted"
+      ]
+    },
+    "problem_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "protocol_id": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+    },
+    "purpose": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "process": {
+          "const": "FFF"
+        },
+        "printer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "unit_id": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "nozzle_diameter_mm": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownPositiveNumber"
+            },
+            "firmware_version": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            }
+          },
+          "required": [
+            "model",
+            "unit_id",
+            "nozzle_diameter_mm",
+            "firmware_version"
+          ]
+        },
+        "material": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "brand": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "product": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "color": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "batch": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "spool_id": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "state": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            }
+          },
+          "required": [
+            "type",
+            "brand",
+            "product",
+            "color",
+            "batch",
+            "spool_id",
+            "state"
+          ]
+        },
+        "slicer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            },
+            "version": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ]
+        }
+      },
+      "required": [
+        "process",
+        "printer",
+        "material",
+        "slicer"
+      ]
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "knowledge_revision": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+        },
+        "policy_revision": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+        },
+        "tool_revision": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+        },
+        "protocol_revision": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownText"
+        }
+      },
+      "required": [
+        "knowledge_revision",
+        "policy_revision",
+        "tool_revision",
+        "protocol_revision"
+      ]
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+        },
+        "plate_id": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+        },
+        "sequence": {
+          "enum": [
+            "by_layer",
+            "by_object"
+          ]
+        },
+        "shared_settings": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/setting"
+          },
+          "minItems": 1
+        },
+        "specimens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+              },
+              "label": {
+                "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+              },
+              "bed_position_mm": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownPosition"
+                  },
+                  "y": {
+                    "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/knownPosition"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ]
+              },
+              "overrides": {
+                "type": "array",
+                "items": {
+                  "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/setting"
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "bed_position_mm",
+              "overrides"
+            ]
+          },
+          "minItems": 1
+        },
+        "interaction_notes": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "plate_id",
+        "sequence",
+        "shared_settings",
+        "specimens",
+        "interaction_notes"
+      ]
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "specimen_id": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+          },
+          "summary": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "outcome": {
+            "enum": [
+              "improved",
+              "unchanged",
+              "worse",
+              "failed",
+              "inconclusive"
+            ]
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/key"
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/measurementUnit"
+                },
+                "unknown_reason": {
+                  "anyOf": [
+                    {
+                      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "value",
+                "unit",
+                "unknown_reason"
+              ]
+            },
+            "minItems": 1
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "specimen_id",
+          "summary",
+          "outcome",
+          "measurements",
+          "evidence_ids"
+        ]
+      },
+      "minItems": 0
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+          },
+          "kind": {
+            "enum": [
+              "photo",
+              "measurement",
+              "log",
+              "print-project",
+              "gcode"
+            ]
+          },
+          "path": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "description": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "sha256",
+          "description"
+        ]
+      },
+      "minItems": 0
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "submitted_by": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+        },
+        "recorded_at": {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/dateTime"
+        },
+        "execution": {
+          "enum": [
+            "not_executed",
+            "physical_print"
+          ]
+        },
+        "physical_operator_id": {
+          "anyOf": [
+            {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "printed_at": {
+          "anyOf": [
+            {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/dateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+                },
+                "version": {
+                  "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+                }
+              },
+              "required": [
+                "name",
+                "version"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "submitted_by",
+        "recorded_at",
+        "execution",
+        "physical_operator_id",
+        "printed_at",
+        "agent"
+      ]
+    },
+    "replication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "of_experiment_id": {
+          "anyOf": [
+            {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "independence": {
+          "enum": [
+            "not_applicable",
+            "not_assessed",
+            "same_operator",
+            "different_operator_declared"
+          ]
+        }
+      },
+      "required": [
+        "of_experiment_id",
+        "independence"
+      ]
+    },
+    "correction_of": {
+      "anyOf": [
+        {
+          "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 0
+    },
+    "content_license": {
+      "const": "CC-BY-4.0"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "title",
+    "status",
+    "problem_ids",
+    "protocol_id",
+    "purpose",
+    "context",
+    "versions",
+    "run",
+    "observations",
+    "attachments",
+    "provenance",
+    "replication",
+    "correction_of",
+    "notes",
+    "content_license"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "planned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "maxItems": 0
+          },
+          "attachments": {
+            "maxItems": 0
+          },
+          "provenance": {
+            "properties": {
+              "execution": {
+                "const": "not_executed"
+              },
+              "physical_operator_id": {
+                "type": "null"
+              },
+              "printed_at": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "minItems": 1
+          },
+          "attachments": {
+            "minItems": 1
+          },
+          "provenance": {
+            "properties": {
+              "execution": {
+                "const": "physical_print"
+              },
+              "physical_operator_id": {
+                "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+              },
+              "printed_at": {
+                "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/dateTime"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

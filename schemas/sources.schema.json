@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:open-printlab:schema:sources:1.0.0",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+      },
+      "title": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "publisher": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "accessed_at": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/date"
+      },
+      "license_note": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "url",
+      "publisher",
+      "accessed_at",
+      "license_note"
+    ]
+  },
+  "minItems": 1
+}

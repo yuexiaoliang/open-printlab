@@ -1,0 +1,389 @@
+"""Conformance regression tests. All experiments here are synthetic fixtures.
+
+Fixtures are created in temporary directories; they are not public print data
+and are not evidence that any printing experiment has actually been performed.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import unittest
+
+REPOSITORY = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPOSITORY / "tools"))
+from validate import validate_experiment, validate_repository  # noqa: E402
+
+
+class ValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="printlab-validation-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        shutil.copytree(REPOSITORY / "schemas", self.root / "schemas")
+        for kind in ("problems", "protocols", "experiments"):
+            (self.root / "data" / kind).mkdir(parents=True)
+        self.sources = [{
+            "id": "test-source", "title": "Synthetic test source", "url": "https://example.com/reference",
+            "publisher": "Test suite", "accessed_at": "2026-12-01", "license_note": "Synthetic fixture only.",
+        }]
+        self.problem = {
+            "schema_version": "1.0.0", "kind": "problem", "id": "support-removal", "title": "Test problem",
+            "aliases": [], "category": "support", "summary": "Synthetic fixture only.", "symptoms": ["Observed test symptom."],
+            "diagnostic_questions": ["What changed?"],
+            "hypotheses": [{"id": "test-hypothesis", "explanation": "Unconfirmed test hypothesis.", "checks": ["Inspect the evidence."], "source_ids": ["test-source"]}],
+            "first_checks": ["Compare the declared conditions."], "experiment_ideas": [],
+            "scope": {"process": "FFF", "materials": ["PLA"], "printers": ["bambu-a1-mini"]},
+            "evidence": {"level": "reference", "experiment_ids": []}, "source_ids": ["test-source"],
+            "updated_at": "2026-12-01", "content_license": "CC-BY-4.0",
+        }
+        self.protocol = {
+            "schema_version": "1.0.0", "kind": "protocol", "id": "support-gap-interface", "title": "Test protocol",
+            "summary": "Synthetic fixture only.", "applicable_problem_ids": ["support-removal"],
+            "steps": ["Compare a baseline and a candidate."], "controlled_conditions": ["Use the same material."],
+            "same_plate": {"allowed_conditions": ["Supported per-object changes."], "separate_run_conditions": ["Shared temperature changes."], "cautions": ["Record cooling and bed-position effects."]},
+            "measurements": [{"key": "surface_score", "label": "Test quality score", "unit": "score", "method": "Synthetic 0 to 5 scale."}],
+            "source_ids": ["test-source"], "status": "proposed", "content_license": "CC-BY-4.0",
+        }
+        self.write("data/sources.json", self.sources)
+        self.write("data/problems/support-removal.json", self.problem)
+        self.write("data/protocols/support-gap-interface.json", self.protocol)
+        self.plan = json.loads((REPOSITORY / "templates" / "experiment.json").read_text(encoding="utf-8"))
+        self.plan["id"] = "test-plan"
+        self.plan["run"]["id"] = "test-run"
+        self.plan["title"] = "Synthetic unit-test fixture, not a real print"
+        self.plan["provenance"]["submitted_by"] = "test-contributor"
+
+    def write(self, relative: str, value: object) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def save_experiment(self, record: dict) -> None:
+        self.write(f"data/experiments/{record['id']}.json", record)
+
+    def codes(self) -> set[str]:
+        return {finding["code"] for finding in validate_repository(self.root)}
+
+    def assert_conforms(self) -> None:
+        self.assertEqual([], validate_repository(self.root))
+
+    def complete(self, *, record_id: str = "test-completed", operator: str = "test-operator") -> dict:
+        record = deepcopy(self.plan)
+        record["id"] = record_id
+        record["run"]["id"] = record_id + "-run"
+        record["status"] = "completed"
+        record["provenance"].update({"execution": "physical_print", "physical_operator_id": operator, "printed_at": "2026-11-30T10:00:00Z", "recorded_at": "2026-12-01T00:00:00Z"})
+        record["versions"] = {key: {"value": "test-fixture-revision", "unknown_reason": None} for key in record["versions"]}
+        relative = f"evidence/{record_id}/result.txt"
+        raw = f"Synthetic test fixture only: {record_id}. Not an actual print result.\n".encode()
+        target = self.root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        record["attachments"] = [{"id": "fixture-evidence", "kind": "measurement", "path": relative, "sha256": hashlib.sha256(raw).hexdigest(), "description": "Synthetic parser fixture; no physical experiment was performed."}]
+        record["observations"] = [{
+            "specimen_id": record["run"]["specimens"][0]["id"], "summary": "Synthetic observation solely for testing conformance.",
+            "outcome": "inconclusive", "measurements": [{"key": "surface_score", "value": 3, "unit": "score", "unknown_reason": None}],
+            "evidence_ids": ["fixture-evidence"],
+        }]
+        return record
+
+    def test_empty_experiments_and_honest_plan_are_valid(self) -> None:
+        self.assert_conforms()
+        self.save_experiment(self.plan)
+        self.assert_conforms()
+
+    def test_unknown_fields_rejected_in_every_record_kind(self) -> None:
+        for path, base in (
+            ("data/sources.json", self.sources),
+            ("data/problems/support-removal.json", self.problem),
+            ("data/protocols/support-gap-interface.json", self.protocol),
+            ("data/experiments/test-plan.json", self.plan),
+        ):
+            with self.subTest(path=path):
+                candidate = deepcopy(base)
+                (candidate[0] if isinstance(candidate, list) else candidate)["unreviewed_field"] = True
+                self.write(path, candidate)
+                self.assertIn("schema", self.codes())
+                self.write(path, base)
+
+    def test_nested_unknown_field_is_rejected(self) -> None:
+        self.plan["context"]["printer"]["silently_inferred_nozzle"] = 0.4
+        self.save_experiment(self.plan)
+        self.assertIn("schema", self.codes())
+
+    def test_non_json_files_cannot_hide_in_canonical_record_directories(self) -> None:
+        for folder in ("problems", "protocols", "experiments"):
+            with self.subTest(folder=folder):
+                path = self.root / "data" / folder / "unvalidated.py"
+                path.write_text("This is test data and must never be executed.\n", encoding="utf-8")
+                self.assertIn("unexpected_data_file", self.codes())
+                path.unlink()
+        (self.root / "data" / "experiments" / ".gitkeep").write_text("", encoding="utf-8")
+        self.assert_conforms()
+
+    def test_trusted_schema_root_rejects_candidate_schema_weakening(self) -> None:
+        candidate_path = self.root / "schemas" / "experiment.schema.json"
+        schema = json.loads(candidate_path.read_text(encoding="utf-8"))
+        schema["additionalProperties"] = True
+        candidate_path.write_text(json.dumps(schema), encoding="utf-8")
+        self.plan["unreviewed_field"] = "This must not become valid in trusted CI."
+        self.save_experiment(self.plan)
+        findings = validate_repository(self.root, schema_root=REPOSITORY)
+        self.assertIn("schema", {item["code"] for item in findings})
+        findings = validate_repository(self.root, schema_root=REPOSITORY / "schemas")
+        self.assertIn("schema", {item["code"] for item in findings})
+
+    def test_trusted_schema_directory_is_supported(self) -> None:
+        self.save_experiment(self.plan)
+        self.assertEqual([], validate_repository(self.root, schema_root=REPOSITORY / "schemas"))
+
+    def test_unknowns_require_reasons_and_known_values_do_not_have_them(self) -> None:
+        cases = (
+            ({"value": None, "unknown_reason": None}, "unknown_without_reason"),
+            ({"value": "A1 mini", "unknown_reason": "Guessed"}, "known_with_unknown_reason"),
+            ({"value": "unknown", "unknown_reason": None}, "placeholder_as_fact"),
+        )
+        for cell, code in cases:
+            with self.subTest(cell=cell):
+                candidate = deepcopy(self.plan)
+                candidate["context"]["printer"]["model"] = cell
+                self.save_experiment(candidate)
+                self.assertIn(code, self.codes())
+
+    def test_bad_dates_and_dangling_sources_are_rejected(self) -> None:
+        self.sources[0]["accessed_at"] = "2026-02-31"
+        self.write("data/sources.json", self.sources)
+        self.assertIn("schema", self.codes())
+        self.sources[0]["accessed_at"] = "2026-12-01"
+        self.write("data/sources.json", self.sources)
+        self.problem["source_ids"] = ["missing-source"]
+        self.write("data/problems/support-removal.json", self.problem)
+        self.assertIn("dangling_reference", self.codes())
+
+    def test_duplicate_json_keys_and_nonfinite_numbers_are_rejected(self) -> None:
+        file_path = self.root / "data" / "experiments" / "test-plan.json"
+        for raw in ('{"id":"one","id":"two"}', '{"value":NaN}', '{"value":Infinity}', '{"value":1e999}'):
+            with self.subTest(raw=raw):
+                file_path.write_text(raw, encoding="utf-8")
+                self.assertIn("invalid_json", self.codes())
+
+    def test_sources_require_safe_http_urls(self) -> None:
+        for value in ("javascript:alert(1)", "file:///etc/passwd", "https://name:secret@example.com/data"):
+            with self.subTest(value=value):
+                self.sources[0]["url"] = value
+                self.write("data/sources.json", self.sources)
+                self.assertIn("unsafe_source_url", self.codes())
+
+    def test_plans_cannot_contain_observed_results(self) -> None:
+        record = self.complete()
+        record["status"] = "planned"
+        self.save_experiment(record)
+        self.assertIn("schema", self.codes())
+
+    def test_completed_records_need_observations_and_evidence(self) -> None:
+        record = deepcopy(self.plan)
+        record["status"] = "completed"
+        self.save_experiment(record)
+        self.assertIn("schema", self.codes())
+
+    def test_complete_fixture_conforms_but_is_not_physical_truth(self) -> None:
+        record = self.complete()
+        self.save_experiment(record)
+        self.assert_conforms()
+
+    def test_completed_records_need_actual_version_snapshots(self) -> None:
+        record = self.complete()
+        record["versions"]["tool_revision"] = {"value": None, "unknown_reason": "Not recorded."}
+        self.save_experiment(record)
+        self.assertIn("missing_version_snapshot", self.codes())
+
+    def test_measurements_must_match_protocol_units_and_types(self) -> None:
+        base = self.complete()
+        for changes, code in (({"unit": "g"}, "measurement_unit"), ({"value": True}, "measurement_type"), ({"key": "unplanned_metric"}, "measurement_set")):
+            with self.subTest(changes=changes):
+                candidate = deepcopy(base)
+                candidate["observations"][0]["measurements"][0].update(changes)
+                self.save_experiment(candidate)
+                self.assertIn(code, self.codes())
+
+    def test_unmeasured_protocol_metric_requires_explicit_reason(self) -> None:
+        record = self.complete()
+        metric = record["observations"][0]["measurements"][0]
+        metric.update({"value": None, "unknown_reason": "The sample detached; no score can be measured."})
+        record["observations"][0]["outcome"] = "failed"
+        self.save_experiment(record)
+        self.assert_conforms()
+
+    def test_evidence_must_resolve_to_actual_observation_attachment(self) -> None:
+        record = self.complete()
+        record["observations"][0]["evidence_ids"] = ["does-not-exist"]
+        self.save_experiment(record)
+        self.assertIn("dangling_evidence", self.codes())
+        record["observations"][0]["evidence_ids"] = ["fixture-evidence"]
+        record["attachments"][0]["kind"] = "gcode"
+        self.save_experiment(record)
+        self.assertIn("non_observational_evidence", self.codes())
+
+    def test_completed_run_reports_all_specimens_including_failures(self) -> None:
+        record = self.complete()
+        specimen = deepcopy(record["run"]["specimens"][0])
+        specimen["id"] = "candidate-b"
+        specimen["label"] = "Second specimen"
+        record["run"]["specimens"].append(specimen)
+        self.save_experiment(record)
+        self.assertIn("unreported_specimen", self.codes())
+        observation = deepcopy(record["observations"][0])
+        observation["specimen_id"] = "candidate-b"
+        record["observations"].append(observation)
+        self.save_experiment(record)
+        self.assert_conforms()
+
+    def test_shared_temperature_cannot_be_a_per_specimen_override(self) -> None:
+        self.plan["run"]["specimens"][0]["overrides"] = [{"key": "nozzle_temperature", "value": 210, "unit": "°C", "unknown_reason": None}]
+        self.save_experiment(self.plan)
+        self.assertIn("shared_setting_override", self.codes())
+        self.plan["run"]["specimens"][0]["overrides"] = [{"key": "support_top_z_gap", "value": 0.2, "unit": "mm", "unknown_reason": None}]
+        self.save_experiment(self.plan)
+        self.assert_conforms()
+
+    def test_setting_units_and_mandatory_shared_conditions(self) -> None:
+        self.plan["run"]["shared_settings"][0]["unit"] = "mm"
+        self.save_experiment(self.plan)
+        self.assertIn("setting_unit", self.codes())
+        self.plan["run"]["shared_settings"] = [item for item in self.plan["run"]["shared_settings"] if item["key"] != "nozzle_temperature"]
+        self.save_experiment(self.plan)
+        self.assertIn("missing_shared_setting", self.codes())
+
+    def test_unsafe_attachment_paths_are_rejected(self) -> None:
+        base = self.complete()
+        unsafe_paths = ("../outside.txt", "%2e%2e/outside.txt", "%252e%252e/outside.txt", "/etc/passwd", "//evil.example/file", "C:\\secret.txt", ".local/private.json", "evidence/../private.txt", "javascript:alert(1)", "https://user:password@example.com/photo.jpg")
+        for value in unsafe_paths:
+            with self.subTest(path=value):
+                record = deepcopy(base)
+                record["attachments"][0]["path"] = value
+                self.save_experiment(record)
+                self.assertIn("unsafe_attachment_path", self.codes())
+
+    def test_symlink_escape_is_rejected(self) -> None:
+        record = self.complete()
+        target = self.root / "evidence" / "external.txt"
+        target.symlink_to(Path(tempfile.gettempdir()) / "printlab-not-in-repository.txt")
+        record["attachments"][0]["path"] = "evidence/external.txt"
+        self.save_experiment(record)
+        self.assertIn("unsafe_attachment_path", self.codes())
+
+    def test_internal_attachment_symlink_is_rejected(self) -> None:
+        record = self.complete()
+        original = self.root / record["attachments"][0]["path"]
+        alias = self.root / "evidence" / "alias.txt"
+        alias.symlink_to(original)
+        record["attachments"][0]["path"] = "evidence/alias.txt"
+        self.save_experiment(record)
+        self.assertIn("unsafe_attachment_path", self.codes())
+
+    def test_empty_symlink_data_directory_is_rejected(self) -> None:
+        experiment_directory = self.root / "data" / "experiments"
+        experiment_directory.rmdir()
+        target = self.root / "empty-uncontrolled-directory"
+        target.mkdir()
+        experiment_directory.symlink_to(target, target_is_directory=True)
+        self.assertIn("unsafe_record_path", self.codes())
+
+    def test_internal_canonical_record_symlink_is_rejected(self) -> None:
+        target = self.root / "private-plan.json"
+        target.write_text(json.dumps(self.plan), encoding="utf-8")
+        alias = self.root / "data" / "experiments" / "test-plan.json"
+        alias.symlink_to(target)
+        self.assertIn("unsafe_record_path", self.codes())
+
+    def test_local_evidence_existence_and_hash_are_checked(self) -> None:
+        record = self.complete()
+        record["attachments"][0]["sha256"] = "0" * 64
+        self.save_experiment(record)
+        self.assertIn("attachment_hash_mismatch", self.codes())
+        record["attachments"][0]["path"] = "evidence/missing.txt"
+        self.save_experiment(record)
+        self.assertIn("missing_attachment", self.codes())
+
+    def test_duplicate_run_is_not_another_replication(self) -> None:
+        first = self.complete(record_id="original-print")
+        second = self.complete(record_id="second-print", operator="another-operator")
+        second["run"]["id"] = first["run"]["id"]
+        second["replication"] = {"of_experiment_id": first["id"], "independence": "different_operator_declared"}
+        self.save_experiment(first)
+        self.save_experiment(second)
+        self.assertIn("duplicate_run", self.codes())
+        self.assertIn("replication_same_run", self.codes())
+
+    def test_declared_independence_requires_a_different_operator(self) -> None:
+        first = self.complete(record_id="original-print")
+        second = self.complete(record_id="second-print")
+        second["replication"] = {"of_experiment_id": first["id"], "independence": "different_operator_declared"}
+        self.save_experiment(first)
+        self.save_experiment(second)
+        self.assertIn("replication_same_operator", self.codes())
+        second["provenance"]["physical_operator_id"] = "different-operator"
+        self.save_experiment(second)
+        self.assert_conforms()
+
+    def test_reused_evidence_is_not_a_new_run(self) -> None:
+        first = self.complete(record_id="original-print")
+        second = self.complete(record_id="second-print")
+        second["attachments"] = deepcopy(first["attachments"])
+        self.save_experiment(first)
+        self.save_experiment(second)
+        self.assertIn("reused_physical_evidence", self.codes())
+
+    def test_append_correction_retains_evidence_regardless_of_file_order(self) -> None:
+        original = self.complete(record_id="z-original-print")
+        correction = deepcopy(original)
+        correction["id"] = "a-appended-correction"
+        correction["correction_of"] = original["id"]
+        correction["notes"] = ["Corrected explanation; the original raw evidence is retained."]
+        self.save_experiment(original)
+        self.save_experiment(correction)
+        self.assert_conforms()
+        correction["attachments"][0]["description"] = "Changing explanatory text does not rewrite raw bytes."
+        self.save_experiment(correction)
+        self.assert_conforms()
+        correction["attachments"][0]["id"] = "rewritten-attachment"
+        correction["observations"][0]["evidence_ids"] = ["rewritten-attachment"]
+        self.save_experiment(correction)
+        self.assertIn("correction_drops_evidence", self.codes())
+
+    def test_replication_cycles_and_missing_targets_are_rejected(self) -> None:
+        first = self.complete(record_id="first-print")
+        second = self.complete(record_id="second-print")
+        first["replication"] = {"of_experiment_id": second["id"], "independence": "same_operator"}
+        second["replication"] = {"of_experiment_id": first["id"], "independence": "same_operator"}
+        self.save_experiment(first)
+        self.save_experiment(second)
+        self.assertIn("reference_cycle", self.codes())
+        first["replication"]["of_experiment_id"] = "missing-target"
+        self.save_experiment(first)
+        self.assertIn("dangling_reference", self.codes())
+
+    def test_planned_replication_must_not_claim_independence(self) -> None:
+        original = self.complete(record_id="original-print")
+        self.save_experiment(original)
+        self.plan["replication"] = {"of_experiment_id": original["id"], "independence": "different_operator_declared"}
+        self.save_experiment(self.plan)
+        self.assertIn("premature_independence", self.codes())
+        self.plan["replication"]["independence"] = "not_assessed"
+        self.save_experiment(self.plan)
+        self.assert_conforms()
+
+    def test_draft_helper_rejects_non_json_native_numbers(self) -> None:
+        self.plan["context"]["printer"]["nozzle_diameter_mm"] = {"value": float("nan"), "unknown_reason": None}
+        findings = validate_experiment(self.plan, self.root)
+        self.assertIn("invalid_json", {item["code"] for item in findings})
+
+
+if __name__ == "__main__":
+    unittest.main()

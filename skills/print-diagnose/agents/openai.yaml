@@ -1,0 +1,4 @@
+interface:
+  display_name: "打印问题诊断"
+  short_description: "结合来源、设备条件与小型对照实验，分析 FFF 打印问题并记录证据"
+  default_prompt: "使用 $print-diagnose 根据我的打印现象和设备条件，提出有依据的排查与同盘实验计划。"

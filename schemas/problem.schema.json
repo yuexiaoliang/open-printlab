@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:open-printlab:schema:problem:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "const": "problem"
+    },
+    "id": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+    },
+    "title": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "category": {
+      "enum": [
+        "adhesion",
+        "extrusion",
+        "surface",
+        "geometry",
+        "support",
+        "motion"
+      ]
+    },
+    "summary": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+    },
+    "symptoms": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "diagnostic_questions": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+          },
+          "explanation": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "explanation",
+          "checks",
+          "source_ids"
+        ]
+      },
+      "minItems": 1
+    },
+    "first_checks": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "experiment_ideas": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "process": {
+          "const": "FFF"
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "PLA",
+              "PETG",
+              "TPU",
+              "any"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "printers": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "any",
+              "bambu-a1-mini"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "process",
+        "materials",
+        "printers"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "const": "reference"
+        },
+        "experiment_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "level",
+        "experiment_ids"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "updated_at": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/date"
+    },
+    "content_license": {
+      "const": "CC-BY-4.0"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "title",
+    "aliases",
+    "category",
+    "summary",
+    "symptoms",
+    "diagnostic_questions",
+    "hypotheses",
+    "first_checks",
+    "experiment_ideas",
+    "scope",
+    "evidence",
+    "source_ids",
+    "updated_at",
+    "content_license"
+  ]
+}

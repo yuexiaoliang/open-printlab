@@ -1,0 +1,30 @@
+name: 打印问题 / Printing problem
+description: 提交真实打印现象，未知信息可以明确标注。
+title: '[问题] '
+body:
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 现象与目标
+      description: 发生了什么？希望改善什么？可附有权分享的真实照片。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 机器、耗材与实际设置
+      placeholder: 机器 / 喷嘴 / 材料类型、品牌、产品、颜色 / 切片器版本 / 实际设置 / 干燥与保存状态；未知请直接写未知。
+    validations:
+      required: true
+  - type: textarea
+    id: attempts
+    attributes:
+      label: 已尝试操作与结果
+      description: 保留失败结果，区分观察和推测。
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 内容确认
+      options:
+        - label: 我有权公开这些内容；未提供的数据没有被推测补齐。
+          required: true

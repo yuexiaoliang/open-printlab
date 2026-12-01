@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""One local command surface shared by all agents. No model or printer service."""
+from __future__ import annotations
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser=argparse.ArgumentParser(description='Open PrintLab repository tools')
+    parser.add_argument('--root',type=Path,default=ROOT)
+    commands=parser.add_subparsers(dest='command',required=True)
+    commands.add_parser('validate')
+    commands.add_parser('check')
+    build=commands.add_parser('build');build.add_argument('--site-url');build.add_argument('--output',type=Path)
+    package=commands.add_parser('package');package.add_argument('--output',type=Path)
+    new=commands.add_parser('new-experiment');new.add_argument('--id',required=True);new.add_argument('--title',required=True);new.add_argument('--protocol',default='support-gap-interface');new.add_argument('--output',type=Path)
+    args=parser.parse_args();root=args.root.resolve()
+    from validate import validate_repository
+    if args.command in ('validate','check','build','package'):
+        findings=validate_repository(root)
+        if findings:
+            print(json.dumps({'ok':False,'findings':findings},ensure_ascii=False,indent=2));return 1
+        print(json.dumps({'ok':True,'check':'data-conformance','note':'格式合规不认证实测真实性'},ensure_ascii=False))
+    if args.command=='check':
+        result=subprocess.run([sys.executable,'-m','unittest','discover','-s','tests','-v'],cwd=root)
+        if result.returncode:return result.returncode
+        for path in (root/'website').glob('*.js'):
+            try:
+                result=subprocess.run(['node','--check',str(path)],cwd=root)
+                if result.returncode:return result.returncode
+            except FileNotFoundError:
+                print('Node unavailable: JavaScript syntax check not executed',file=sys.stderr);return 2
+        print('All executable repository checks passed. Agent behavioral evals require separate execution and review.')
+    elif args.command=='build':
+        from build import build_site
+        print(json.dumps(build_site(root,args.output,args.site_url),ensure_ascii=False,indent=2))
+    elif args.command=='package':
+        from build import package_skills
+        print(json.dumps({'packages':[str(p) for p in package_skills(root,args.output or root/'releases')]},ensure_ascii=False))
+    elif args.command=='new-experiment':
+        if not re.fullmatch(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*',args.id):parser.error('id must be stable lowercase kebab-case')
+        protocol_path=root/'data/protocols'/f'{args.protocol}.json'
+        if not protocol_path.exists():parser.error('Unknown protocol ID')
+        record=json.loads((root/'templates/experiment.json').read_text(encoding='utf-8'))
+        protocol=json.loads(protocol_path.read_text(encoding='utf-8'))
+        record['id']=args.id;record['run']['id']=args.id+'-run';record['title']=args.title
+        record['protocol_id']=protocol['id'];record['problem_ids']=protocol['applicable_problem_ids'];record['purpose']=protocol['summary']
+        record['provenance']['recorded_at']=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+        project=json.loads((root/'project.json').read_text(encoding='utf-8'))
+        for key,value in [('knowledge_revision',project['knowledge_version']),('policy_revision',project['policy_version']),('tool_revision',project['version'])]:record['versions'][key]={'value':value,'unknown_reason':None}
+        output=args.output or root/'.local/experiments'/f'{args.id}.json'
+        output.parent.mkdir(parents=True,exist_ok=True)
+        with output.open('x',encoding='utf-8') as f:json.dump(record,f,ensure_ascii=False,indent=2);f.write('\n')
+        print(json.dumps({'created':str(output),'status':'planned','public':False,'note':'未执行；补齐条件后再打印'},ensure_ascii=False))
+    return 0
+
+
+if __name__=='__main__':
+    try:sys.exit(main())
+    except (ValueError,OSError) as exc:
+        print(json.dumps({'ok':False,'error':str(exc)},ensure_ascii=False),file=sys.stderr);sys.exit(1)

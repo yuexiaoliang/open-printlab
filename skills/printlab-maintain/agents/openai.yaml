@@ -1,0 +1,4 @@
+interface:
+  display_name: "维护打印知识库"
+  short_description: "检查来源、实验记录与内容变更，保留失败和未知，并维护可追溯的打印知识库"
+  default_prompt: "使用 $printlab-maintain 审查这份知识或实验贡献，按仓库规范修正并运行相关检查。"

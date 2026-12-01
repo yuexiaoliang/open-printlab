@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:open-printlab:schema:protocol:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "const": "protocol"
+    },
+    "id": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+    },
+    "title": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+    },
+    "summary": {
+      "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+    },
+    "applicable_problem_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "controlled_conditions": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "same_plate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowed_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "separate_run_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "cautions": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "allowed_conditions",
+        "separate_run_conditions",
+        "cautions"
+      ]
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/key"
+          },
+          "label": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          },
+          "unit": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/measurementUnit"
+          },
+          "method": {
+            "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/text"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "method"
+        ]
+      },
+      "minItems": 1
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:open-printlab:schema:common:1.0.0#/$defs/id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "status": {
+      "const": "proposed"
+    },
+    "content_license": {
+      "const": "CC-BY-4.0"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "id",
+    "title",
+    "summary",
+    "applicable_problem_ids",
+    "steps",
+    "controlled_conditions",
+    "same_plate",
+    "measurements",
+    "source_ids",
+    "status",
+    "content_license"
+  ]
+}

@@ -1,0 +1,12 @@
+# Requires corresponding GitHub branch/ruleset settings; this file alone is not enforcement.
+/AGENTS.md @yuexiaoliang
+/docs/governance.md @yuexiaoliang
+/.github/ @yuexiaoliang
+/governance/ @yuexiaoliang
+/schemas/ @yuexiaoliang
+/tools/ @yuexiaoliang
+/tests/ @yuexiaoliang
+/skills/ @yuexiaoliang
+/requirements.txt @yuexiaoliang
+/project.json @yuexiaoliang
+/wrangler.toml @yuexiaoliang

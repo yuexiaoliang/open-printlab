@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "experiment",
+  "id": "replace-experiment-id",
+  "title": "待填写：实验名称",
+  "status": "planned",
+  "problem_ids": [
+    "support-removal"
+  ],
+  "protocol_id": "support-gap-interface",
+  "purpose": "比较支撑接触间距与界面层数；先确认材料、机器及按对象设置能力。",
+  "context": {
+    "process": "FFF",
+    "printer": {
+      "model": {
+        "value": null,
+        "unknown_reason": "尚未选择设备。"
+      },
+      "unit_id": {
+        "value": null,
+        "unknown_reason": "尚未指定本地设备代号。"
+      },
+      "nozzle_diameter_mm": {
+        "value": null,
+        "unknown_reason": "打印前读取喷嘴实际规格。"
+      },
+      "firmware_version": {
+        "value": null,
+        "unknown_reason": "打印前读取设备固件版本。"
+      }
+    },
+    "material": {
+      "type": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      },
+      "brand": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      },
+      "product": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      },
+      "color": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      },
+      "batch": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      },
+      "spool_id": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      },
+      "state": {
+        "value": null,
+        "unknown_reason": "打印前从材料及其使用记录补充；不能推测。"
+      }
+    },
+    "slicer": {
+      "name": {
+        "value": null,
+        "unknown_reason": "尚未指定切片器。"
+      },
+      "version": {
+        "value": null,
+        "unknown_reason": "打印前读取切片器版本。"
+      }
+    }
+  },
+  "versions": {
+    "knowledge_revision": {
+      "value": null,
+      "unknown_reason": "提交计划前记录采用的实际版本或提交标识。"
+    },
+    "policy_revision": {
+      "value": null,
+      "unknown_reason": "提交计划前记录采用的实际版本或提交标识。"
+    },
+    "tool_revision": {
+      "value": null,
+      "unknown_reason": "提交计划前记录采用的实际版本或提交标识。"
+    },
+    "protocol_revision": {
+      "value": null,
+      "unknown_reason": "提交计划前记录采用的实际版本或提交标识。"
+    }
+  },
+  "run": {
+    "id": "replace-run-id",
+    "plate_id": "plate-1",
+    "sequence": "by_layer",
+    "shared_settings": [
+      {
+        "key": "nozzle_temperature",
+        "value": null,
+        "unit": "°C",
+        "unknown_reason": "打印前读取实际配置；尚未测量或确认。"
+      },
+      {
+        "key": "bed_temperature",
+        "value": null,
+        "unit": "°C",
+        "unknown_reason": "打印前读取实际配置；尚未测量或确认。"
+      },
+      {
+        "key": "layer_height",
+        "value": null,
+        "unit": "mm",
+        "unknown_reason": "打印前读取实际配置；尚未测量或确认。"
+      },
+      {
+        "key": "fan_speed",
+        "value": null,
+        "unit": "%",
+        "unknown_reason": "打印前读取实际配置；尚未测量或确认。"
+      },
+      {
+        "key": "flow_ratio",
+        "value": null,
+        "unit": "ratio",
+        "unknown_reason": "打印前读取实际配置；尚未测量或确认。"
+      }
+    ],
+    "specimens": [
+      {
+        "id": "specimen-baseline",
+        "label": "基线",
+        "bed_position_mm": {
+          "x": {
+            "value": null,
+            "unknown_reason": "排版后读取实际坐标。"
+          },
+          "y": {
+            "value": null,
+            "unknown_reason": "排版后读取实际坐标。"
+          }
+        },
+        "overrides": []
+      }
+    ],
+    "interaction_notes": [
+      "同一盘只计一次 run；记录位置、冷却和层时间影响。",
+      "尚未验证按对象设置是否生效；打印前检查切片结果。"
+    ]
+  },
+  "observations": [],
+  "attachments": [],
+  "provenance": {
+    "submitted_by": "replace-contributor-id",
+    "recorded_at": "2026-12-01T00:00:00Z",
+    "execution": "not_executed",
+    "physical_operator_id": null,
+    "printed_at": null,
+    "agent": null
+  },
+  "replication": {
+    "of_experiment_id": null,
+    "independence": "not_applicable"
+  },
+  "correction_of": null,
+  "notes": [
+    "这是一份未执行的计划模板，不是打印证据。"
+  ],
+  "content_license": "CC-BY-4.0"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Open PrintLab",
+  "version": "0.1.0",
+  "policy_version": "1.0.0",
+  "knowledge_version": "2026.12.01",
+  "repository_url": "https://github.com/yuexiaoliang/open-printlab",
+  "site_url": null,
+  "language": "zh-CN",
+  "description": "从打印现象到可复现实验：开放的 3D 打印问题库、测试协议与 Agent Skills。"
+}

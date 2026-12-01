@@ -1,0 +1,34 @@
+name: 实验 / 独立复现
+description: 提交按协议进行的打印报告，或提出尚未执行的计划。
+title: '[实验] '
+body:
+  - type: dropdown
+    id: state
+    attributes:
+      label: 当前状态
+      options:
+        - 尚未执行的计划
+        - 已实际打印的记录
+        - 独立复现或反例
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: 对应问题、协议、基准与变量
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: 条件、样品编号、实际结果与证据
+      description: 计划留空结果；一盘多个样品仍为一次 run。可附已去除私人信息的 JSON 记录与真实照片。
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 许可与真实性
+      options:
+        - label: 我有权分享这些资料，同意项目内容许可，并已区分计划、实测与推测。
+          required: true

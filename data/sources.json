@@ -1,0 +1,130 @@
+[
+  {
+    "id": "prusa-stringing",
+    "title": "Stringing and oozing",
+    "url": "https://help.prusa3d.com/article/stringing-and-oozing_1805",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-first-layer",
+    "title": "First layer issues",
+    "url": "https://help.prusa3d.com/article/first-layer-issues_1804",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-warping",
+    "title": "Warping",
+    "url": "https://help.prusa3d.com/article/warping_2011",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-under-extrusion",
+    "title": "Under-extrusion",
+    "url": "https://help.prusa3d.com/article/under-extrusion_2007",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-layer-shifting",
+    "title": "Layer shifting",
+    "url": "https://help.prusa3d.com/article/layer-shifting_2020",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-max-volumetric-speed",
+    "title": "Max volumetric speed",
+    "url": "https://help.prusa3d.com/article/max-volumetric-speed_127176",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-support-material",
+    "title": "Support material",
+    "url": "https://help.prusa3d.com/article/support-material_1698",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-per-model",
+    "title": "Per model settings",
+    "url": "https://help.prusa3d.com/article/per-model-settings_1674",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "prusa-sequential",
+    "title": "Sequential printing",
+    "url": "https://help.prusa3d.com/article/sequential-printing_124589",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "ellis-extrusion-multiplier",
+    "title": "Extrusion Multiplier",
+    "url": "https://ellis3dp.com/Print-Tuning-Guide/articles/extrusion_multiplier.html",
+    "publisher": "Andrew Ellis",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "ellis-cooling",
+    "title": "Cooling and Layer Times",
+    "url": "https://ellis3dp.com/Print-Tuning-Guide/articles/cooling_and_layer_times.html",
+    "publisher": "Andrew Ellis",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "ellis-retraction",
+    "title": "Retraction",
+    "url": "https://ellis3dp.com/Print-Tuning-Guide/articles/retraction.html",
+    "publisher": "Andrew Ellis",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "orca-flow-ratio",
+    "title": "Flow Ratio Calibration",
+    "url": "https://github.com/OrcaSlicer/OrcaSlicer_WIKI/blob/main/calibration/flow_ratio_calib.md",
+    "publisher": "OrcaSlicer",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "orca-calibration-guide",
+    "title": "Calibration Guide",
+    "url": "https://github.com/OrcaSlicer/OrcaSlicer_WIKI/blob/main/guides/calibration_guide.md",
+    "publisher": "OrcaSlicer",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "klipper-gcodes",
+    "title": "G-Codes",
+    "url": "https://www.klipper3d.org/G-Codes.html",
+    "publisher": "Klipper project",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "bambu-a1-mini-manual",
+    "title": "A1 mini 快速入门指南（中文）",
+    "url": "https://cdn1.bambulab.com/documentation/quick-start-f507128172bdf/Quick%20start%20guide%20-%20A1%20mini-%E4%B8%AD%E6%96%87.pdf",
+    "publisher": "Bambu Lab",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  }
+]
