@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
 from itertools import chain
@@ -23,6 +24,7 @@ from urllib.parse import unquote, urlsplit
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
+from knowledge import Article, parse_article, parse_sources
 
 SCHEMA_NAMES = ("common", "sources", "problem", "protocol", "experiment")
 SCHEMA_NAMESPACE = "urn:open-printlab:schema:"
@@ -113,19 +115,29 @@ def _timestamp(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00").replace("z", "+00:00"))
 
 
-def _read_json(root: Path, path: Path, findings: list[dict[str, str]]) -> Any:
+def _read_data(root, path, findings, decode, error_code, revisions=None):
     location = _display_path(root, path)
     if _has_symlink_component(root, path) or not _within(root, path):
-        findings.append(_finding("unsafe_record_path", location, "Canonical JSON and schemas must be regular paths without symlink components or repository escapes."))
+        findings.append(_finding("unsafe_record_path", location, "Canonical files must be regular paths without symlink components or repository escapes."))
         return None
     if not path.is_file():
-        findings.append(_finding("missing_file", location, "Required JSON file is missing."))
+        findings.append(_finding("missing_file", location, "Required file is missing."))
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant, parse_float=_finite_float)
+        raw = path.read_bytes()
+        value = decode(raw.decode("utf-8"))
+        if revisions is not None:
+            revisions[location] = "sha256:" + hashlib.sha256(raw).hexdigest()
+        return value
     except (OSError, UnicodeError, ValueError) as exc:
-        findings.append(_finding("invalid_json", location, str(exc)))
+        findings.append(_finding(error_code, location, str(exc)))
         return None
+
+
+def _read_json(root: Path, path: Path, findings: list[dict[str, str]], *, revisions=None) -> Any:
+    def decode(text):
+        return json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant, parse_float=_finite_float)
+    return _read_data(root, path, findings, decode, "invalid_json", revisions)
 
 
 def _load_validators(root: Path, findings: list[dict[str, str]]) -> dict[str, Draft202012Validator]:
@@ -378,8 +390,16 @@ def validate_experiment(record: dict[str, Any], root: Path, *, path: str = "<exp
 RecordMap = dict[str, tuple[dict[str, Any], str]]
 
 
+@dataclass
+class PublicLibrary:
+    sources: list = field(default_factory=list)
+    records: dict[str, RecordMap] = field(default_factory=dict)
+    articles: dict[str, Article] = field(default_factory=dict)
+
+
 def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012Validator,
-                  findings: list[dict[str, str]], *, private: bool = False) -> RecordMap:
+                  findings: list[dict[str, str]], *, private: bool = False, articles=None,
+                  file_pattern: str = "*", revisions=None) -> RecordMap:
     records: RecordMap = {}
     location = _display_path(root, directory)
     if _has_symlink_component(root, directory) or not _within(root, directory):
@@ -390,17 +410,30 @@ def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012
     if not directory.is_dir():
         findings.append(_finding("missing_directory", location, "Record directory is missing or is not a directory."))
         return records
-    for file_path in sorted(directory.rglob("*")):
+    for file_path in sorted(directory.rglob(file_pattern)):
         path = _display_path(root, file_path)
         if file_path.is_symlink():
             findings.append(_finding("unsafe_record_path", path, "Record paths cannot be symlinks."))
             continue
-        if file_path.suffix != ".json":
+        if ".local" in file_path.relative_to(directory).parts:
+            if not private:
+                findings.append(_finding("unexpected_data_file", path, "Private files belong in the repository's .local directory."))
+            continue
+        is_article = kind in ("problem", "protocol") and file_path.suffix == ".md"
+        if file_path.suffix != ".json" and not is_article:
             if not private and file_path.is_file() and file_path.name != ".gitkeep":
-                findings.append(_finding("unexpected_data_file", path, "Canonical record directories accept JSON records only; keep evidence and documentation in their designated directories."))
+                findings.append(_finding("unexpected_data_file", path, f"Unsupported {kind} record format."))
             continue
         previous = len(findings)
-        record = _read_json(root, file_path, findings)
+        if is_article:
+            article = _read_data(root, file_path, findings, lambda text: parse_article(text, kind, file_path.stem), "invalid_markdown", revisions)
+            if article is None:
+                continue
+            record = article.record
+            if articles is not None:
+                articles[path] = article
+        else:
+            record = _read_json(root, file_path, findings, revisions=revisions)
         if len(findings) != previous:
             continue
         errors = _schema_findings(validator, record, path)
@@ -415,6 +448,25 @@ def _load_records(root: Path, directory: Path, kind: str, validator: Draft202012
             continue
         records[record_id] = (record, path)
     return records
+
+
+def read_protocol_for_draft(root: Path, protocol_id: str) -> tuple[dict, str]:
+    """A private plan only needs the chosen protocol, even during other edits."""
+    if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", protocol_id):
+        raise ValueError("Invalid protocol ID")
+    findings = []
+    validators = _load_validators(root, findings)
+    revisions = {}
+    records: RecordMap = {}
+    if validators:
+        records = _load_records(root, root / "data/protocols", "protocol", validators["protocol"], findings,
+                                file_pattern=protocol_id + ".*", revisions=revisions)
+    if findings:
+        raise ValueError(json.dumps(findings, ensure_ascii=False))
+    if protocol_id not in records:
+        raise ValueError(f"Unknown protocol ID: {protocol_id}")
+    protocol, path = records[protocol_id]
+    return protocol, revisions[path]
 
 
 def _check_refs(findings: list[dict[str, str]], ids: list[str], available: Any, path: str, name: str) -> None:
@@ -544,35 +596,54 @@ def validate_repository(root: Path, *, schema_root: Path | None = None) -> list[
     must also import this module from the trusted checkout rather than execute
     a contributor's validator.
     """
-    _, findings = _inspect_repository(root, schema_root=schema_root, include_private=False)
+    _, _, findings = _inspect_repository(root, schema_root=schema_root, include_private=False)
     return findings
 
 
 def read_local_history(root: Path) -> tuple[RecordMap, list[dict[str, str]]]:
     """Return conforming private records and paths, or findings explaining why they cannot be used."""
-    return _inspect_repository(root, schema_root=None, include_private=True)
+    _, records, findings = _inspect_repository(root, schema_root=None, include_private=True)
+    return records, findings
 
 
-def _inspect_repository(root: Path, *, schema_root: Path | None, include_private: bool) -> tuple[RecordMap, list[dict[str, str]]]:
+def read_public_library(root: Path) -> PublicLibrary:
+    library, _, findings = _inspect_repository(root, schema_root=None, include_private=False)
+    if findings:
+        raise ValueError(json.dumps(findings, ensure_ascii=False))
+    return library
+
+
+def _inspect_repository(root: Path, *, schema_root: Path | None, include_private: bool):
     root = Path(root).resolve()
     findings: list[dict[str, str]] = []
     validators = _load_validators(Path(schema_root).resolve() if schema_root is not None else root, findings)
+    library = PublicLibrary()
     if not validators:
-        return {}, findings
-    sources_path = root / "data" / "sources.json"
-    sources = _read_json(root, sources_path, findings)
+        return library, {}, findings
+    markdown_path = root / "data/sources.md"
+    json_path = root / "data/sources.json"
+    if markdown_path.exists() or markdown_path.is_symlink():
+        sources_path = markdown_path
+        if json_path.exists() or json_path.is_symlink():
+            findings.append(_finding("duplicate_source_registry", "data/sources.md", "Only one source registry is allowed."))
+        sources = _read_data(root, sources_path, findings, parse_sources, "invalid_markdown")
+    else:
+        sources_path = json_path
+        sources = _read_json(root, sources_path, findings)
+    source_location = _display_path(root, sources_path)
     source_ids: set[str] = set()
     if sources is not None:
-        errors = _schema_findings(validators["sources"], sources, "data/sources.json")
+        errors = _schema_findings(validators["sources"], sources, source_location)
         findings.extend(errors)
         if not errors:
-            findings.extend(_duplicate_keys(sources, "id", "data/sources.json#", "duplicate_source"))
+            library.sources = sources
+            findings.extend(_duplicate_keys(sources, "id", source_location + "#", "duplicate_source"))
             source_ids = {source["id"] for source in sources}
             for index, source in enumerate(sources):
                 if not _safe_http_url(source["url"]):
-                    findings.append(_finding("unsafe_source_url", f"data/sources.json#/{index}/url", "Source URL must be a safe http(s) URL."))
-    records = {
-        kind: _load_records(root, root / "data" / f"{kind}s", kind, validators[kind], findings)
+                    findings.append(_finding("unsafe_source_url", f"{source_location}#/{index}/url", "Source URL must be a safe http(s) URL."))
+    records = library.records = {
+        kind: _load_records(root, root / "data" / f"{kind}s", kind, validators[kind], findings, articles=library.articles)
         for kind in ("problem", "protocol", "experiment")
     }
     for record, path in records["problem"].values():
@@ -614,7 +685,7 @@ def _inspect_repository(root: Path, *, schema_root: Path | None, include_private
                 findings.append(_finding("conflicting_public_id", path, "This experiment ID already identifies a different public run."))
         if private_records and not findings:
             _check_experiments(workspace, private_records, records["problem"], records["protocol"], findings, public=public)
-    return ({} if findings else private_records), sorted(findings, key=lambda item: (item["path"], item["code"], item["message"]))
+    return library, ({} if findings else private_records), sorted(findings, key=lambda item: (item["path"], item["code"], item["message"]))
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -290,6 +290,61 @@ class ValidationTests(unittest.TestCase):
         self.write("data/problems/support-removal.json", self.problem)
         self.assertIn("dangling_reference", self.codes())
 
+    def test_markdown_guides_obey_the_same_schema_and_references(self) -> None:
+        text = (REPOSITORY / "templates/problem.md").read_text().replace("YYYY-MM-DD", "2026-12-01")
+        text = text.replace("source-id", "test-source")
+        path = self.root / "data/problems/markdown-guide.md"
+        path.write_text(text)
+        self.assert_conforms()
+        for old, new, code in (
+            ('evidence = "reference"', 'evidence = "verified"', "schema"),
+            ('materials = ["any"]', 'materials = ["unregistered"]', "schema"),
+            ('sources = ["test-source"]', 'sources = ["missing"]', "dangling_reference"),
+            ("## 如何识别", "## 错别字", "invalid_markdown"),
+            ('category = "surface"', 'other = true\ncategory = "surface"', "invalid_markdown"),
+            ('evidence = "reference"', 'evidence = "reference"\nevidence = "reference"', "invalid_markdown"),
+            ("编号 `cause-id`", "省略编号", "invalid_markdown"),
+        ):
+            with self.subTest(old=old, new=new):
+                path.write_text(text.replace(old, new))
+                self.assertIn(code, self.codes())
+        path.unlink()
+        path.symlink_to(REPOSITORY / "templates/problem.md")
+        self.assertIn("unsafe_record_path", self.codes())
+
+    def test_markdown_tables_reject_wrong_units_and_lost_columns(self) -> None:
+        text = (REPOSITORY / "templates/protocol.md").read_text().replace("problem-id", self.problem["id"])
+        text = text.replace("source-id", "test-source")
+        path = self.root / "data/protocols/markdown-protocol.md"
+        path.write_text(text)
+        self.assert_conforms()
+        for old, new, code in (
+            ("| category |", "| unsupported |", "schema"),
+            ("| category |", "| category | extra |", "invalid_markdown"),
+            ("| category |", "|", "invalid_markdown"),
+        ):
+            with self.subTest(new=new):
+                path.write_text(text.replace(old, new))
+                self.assertIn(code, self.codes())
+
+    def test_source_registry_must_be_unique_and_have_valid_markdown_rows(self) -> None:
+        md = self.root / "data/sources.md"
+        text = ("# 来源登记\n\n| 编号 | 标题 | 网址 | 发布方 | 访问日期 | 权利说明 |\n"
+                "| --- | --- | --- | --- | --- | --- |\n"
+                "| test-source | 临时来源 | https://example.com | Test | 2026-12-01 | 测试 |\n")
+        md.write_text(text)
+        self.assertIn("duplicate_source_registry", self.codes())
+        (self.root / "data/sources.json").unlink()
+        self.assert_conforms()
+        for old, new, code in (
+            ("https://example.com", "file:///sample", "unsafe_source_url"),
+            ("2026-12-01", "2026-02-31", "schema"),
+            ("| 测试 |", "| 多余列 | 测试 |", "invalid_markdown"),
+        ):
+            with self.subTest(new=new):
+                md.write_text(text.replace(old, new))
+                self.assertIn(code, self.codes())
+
     def test_duplicate_json_keys_and_nonfinite_numbers_are_rejected(self) -> None:
         file_path = self.root / "data" / "experiments" / "test-plan.json"
         for raw in ('{"id":"one","id":"two"}', '{"value":NaN}', '{"value":Infinity}', '{"value":1e999}'):

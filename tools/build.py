@@ -1,4 +1,4 @@
-"""Deterministic static site and portable skill builder; all entries come from data."""
+"""Build the static website and portable skills from the public knowledge library."""
 from __future__ import annotations
 
 import hashlib
@@ -6,20 +6,20 @@ import html
 import json
 import os
 from pathlib import Path
-import re
+import posixpath
 import shutil
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit, urlunsplit
 import zipfile
+
+from knowledge import MARKDOWN
+from validate import read_public_library
+
 
 LABELS = {"adhesion": "首层与附着", "extrusion": "挤出与流量", "surface": "表面质量", "geometry": "尺寸与配合", "support": "支撑", "motion": "运动与层移"}
 
 
 def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def records(root, folder):
-    return [read_json(p) for p in sorted((root / "data" / folder).glob("*.json"))]
 
 
 def esc(value):
@@ -50,7 +50,9 @@ def safe_site_url(value):
 
 def knowledge_hash(root):
     digest = hashlib.sha256()
-    for p in sorted((root / "data").rglob("*.json")):
+    for p in sorted(public_files(root / "data")):
+        if p.suffix not in (".json", ".md") or p.name == "README.md":
+            continue
         digest.update(p.relative_to(root).as_posix().encode())
         digest.update(p.read_bytes())
     return digest.hexdigest()
@@ -59,7 +61,7 @@ def knowledge_hash(root):
 def source_section(ids, sources):
     mapping = {s["id"]: s for s in sources}
     return '<section id="sources"><h2>来源与依据</h2><ul class="source-list">' + "".join(
-        f'<li><a href="{esc(mapping[i]["url"])}" rel="noopener noreferrer">{esc(mapping[i]["title"])}</a><small>{esc(mapping[i]["publisher"])} · 访问于 {esc(mapping[i]["accessed_at"])}</small></li>'
+        f'<li><a href="{esc(mapping[i]["url"])}" rel="noopener noreferrer">{esc(mapping[i]["title"])}</a><small><code>{esc(i)}</code> · {esc(mapping[i]["publisher"])} · 访问于 {esc(mapping[i]["accessed_at"])}</small></li>'
         for i in dict.fromkeys(ids)) + '</ul><p class="muted">本文是基于来源整理的参考指导；不代表本项目已经实测。原资料保留其许可。</p></section>'
 
 
@@ -75,27 +77,55 @@ def protocol_card(p):
     return f'''<article class="protocol-card"><div><span class="badge">待实测协议</span><h3><a href="protocols/{esc(p['id'])}/">{esc(p['title'])}</a></h3><p>{esc(p['summary'])}</p></div><span>{len(p['measurements'])} 项观察指标</span></article>'''
 
 
-def detail_problem(p, catalog):
+def detail_problem(p, catalog, intro, body, markdown_url):
     source_ids = p["source_ids"] + [i for h in p["hypotheses"] for i in h["source_ids"]]
     hypotheses = "".join(f'<section class="hypothesis"><h3>{esc(h["explanation"])}</h3>{list_html(h["checks"])}</section>' for h in p["hypotheses"])
     related = [q for q in catalog["protocols"] if p["id"] in q["applicable_problem_ids"]]
     related_html = list_html([]) if not related else '<ul>' + ''.join(f'<li><a href="../../protocols/{esc(q["id"])}/">{esc(q["title"])}</a></li>' for q in related) + '</ul>'
+    if body is None:
+        body = f'<section><h2>如何识别</h2>{list_html(p["symptoms"])}</section><section><h2>先确认这些条件</h2>{list_html(p["diagnostic_questions"])}</section><section><h2>先做的检查</h2>{list_html(p["first_checks"])}</section><section><h2>候选原因与排查</h2>{hypotheses}</section><section><h2>需要打印时怎样测试</h2>{list_html(p["experiment_ideas"])}</section>'
     return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/</span><a href="../../#library">问题库</a></nav>
-<header class="article-header"><p class="eyebrow">{esc(LABELS.get(p['category'], p['category']))} · 参考指导</p><h1>{esc(p['title'])}</h1><p class="article-lead">{esc(p['summary'])}</p><p class="article-meta">修订日期 {esc(p['updated_at'])} · {esc(p['content_license'])} · <a href="./index.md">Markdown</a></p></header>
+<header class="article-header"><p class="eyebrow">{esc(LABELS.get(p['category'], p['category']))} · 参考指导</p>{intro}<p class="article-meta">修订日期 {esc(p['updated_at'])} · {esc(p['content_license'])} · <a href="{esc(markdown_url)}">Markdown</a></p></header>
 <aside class="evidence-note"><strong>适用条件</strong><p>工艺：FFF；材料：{esc('、'.join('通用参考' if v == 'any' else v for v in p['scope']['materials']))}；设备：{esc('、'.join('通用参考' if v == 'any' else v for v in p['scope']['printers']))}。具体参数应结合自己的设备、材料与真实实验确定。</p><p>证据状态：参考资料；本项目关联实测记录 {len(p['evidence']['experiment_ids'])} 条。</p></aside>
-<section><h2>如何识别</h2>{list_html(p['symptoms'])}</section><section><h2>先确认这些条件</h2>{list_html(p['diagnostic_questions'])}</section><section><h2>先做的检查</h2>{list_html(p['first_checks'])}</section><section><h2>候选原因与排查</h2>{hypotheses}</section><section><h2>需要打印时怎样测试</h2>{list_html(p['experiment_ideas'])}</section><section><h2>相关实验协议</h2>{related_html if related else '<p>暂无直接关联协议，欢迎补充可比较的实验设计。</p>'}</section>
+{body}<section><h2>相关实验协议</h2>{related_html if related else '<p>暂无直接关联协议，欢迎补充可比较的实验设计。</p>'}</section>
 {source_section(source_ids,catalog['sources'])}<footer class="article-actions"><a class="button button-primary" href="../../#contribute">贡献测试结果</a><a class="button button-secondary" href="../../#agents">让自己的 AI 使用这些资料</a></footer></article>'''
 
 
-def detail_protocol(p, catalog):
+def detail_protocol(p, catalog, intro, body, markdown_url):
     measurements = ''.join(f'<tr><td>{esc(m["label"])}</td><td>{esc(m["unit"])}</td><td>{esc(m["method"])}</td></tr>' for m in p['measurements'])
     related = ''.join(f'<li><a href="../../problems/{esc(i)}/">{esc(next(q["title"] for q in catalog["problems"] if q["id"]==i))}</a></li>' for i in p['applicable_problem_ids'])
-    return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/</span><a href="../../#protocols">实验协议</a></nav><header class="article-header"><p class="eyebrow">实验协议 · 尚未执行</p><h1>{esc(p['title'])}</h1><p class="article-lead">{esc(p['summary'])}</p><p class="article-meta">{esc(p['content_license'])} · <a href="./index.md">Markdown</a></p></header><aside class="evidence-note"><strong>这是一份实验设计</strong><p>需要核对切片器版本和按对象设置能力，再选择同盘或分盘执行。计划不代表已经打印成功。</p></aside>
-<section><h2>操作步骤</h2><ol>{''.join(f'<li>{esc(s)}</li>' for s in p['steps'])}</ol></section><section><h2>保持一致的条件</h2>{list_html(p['controlled_conditions'])}</section><section><h2>同盘测试的成立条件</h2>{list_html(p['same_plate']['allowed_conditions'])}</section><section><h2>需要分开打印的情况</h2>{list_html(p['same_plate']['separate_run_conditions'])}</section><section><h2>比较时的注意事项</h2>{list_html(p['same_plate']['cautions'])}</section><section><h2>如何记录结果</h2><div class="table-scroll"><table><thead><tr><th>指标</th><th>单位</th><th>方法</th></tr></thead><tbody>{measurements}</tbody></table></div></section><section><h2>关联问题</h2><ul>{related}</ul></section>{source_section(p['source_ids'],catalog['sources'])}</article>'''
+    if body is None:
+        body = f'<section><h2>操作步骤</h2><ol>{"".join(f"<li>{esc(s)}</li>" for s in p["steps"])}</ol></section><section><h2>保持一致的条件</h2>{list_html(p["controlled_conditions"])}</section><section><h2>同盘测试的成立条件</h2>{list_html(p["same_plate"]["allowed_conditions"])}</section><section><h2>需要分开打印的情况</h2>{list_html(p["same_plate"]["separate_run_conditions"])}</section><section><h2>比较时的注意事项</h2>{list_html(p["same_plate"]["cautions"])}</section><section><h2>如何记录结果</h2><div class="table-scroll"><table><thead><tr><th>指标</th><th>单位</th><th>方法</th></tr></thead><tbody>{measurements}</tbody></table></div></section>'
+    return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/</span><a href="../../#protocols">实验协议</a></nav><header class="article-header"><p class="eyebrow">实验协议 · 尚未执行</p>{intro}<p class="article-meta">{esc(p['content_license'])} · <a href="{esc(markdown_url)}">Markdown</a></p></header><aside class="evidence-note"><strong>这是一份实验设计</strong><p>需要核对切片器版本和按对象设置能力，再选择同盘或分盘执行。计划不代表已经打印成功。</p></aside>
+{body}<section><h2>关联问题</h2><ul>{related}</ul></section>{source_section(p['source_ids'],catalog['sources'])}</article>'''
 
 
 def detail_experiment(p):
     return f'''<article class="article-content"><nav class="breadcrumb"><a href="../../">首页</a><span>/ 实验记录</span></nav><header class="article-header"><p class="eyebrow">报告状态：{esc(p['status'])}</p><h1>{esc(p['title'])}</h1><p>{esc(p['purpose'])}</p></header><aside class="evidence-note"><p>结构合规不等于物理真实性认证。请核对报告条件、执行声明、证据与独立复验。</p></aside><h2>完整可追溯记录</h2><p><a href="./record.json">下载原始 JSON</a> · <a href="./index.md">Markdown</a></p><pre class="record-json">{esc(as_json(p))}</pre></article>'''
+
+
+def markdown_html(tokens, source_path, output_dir, routes):
+    for token in tokens:
+        for child in token.children or []:
+            if child.type != "link_open":
+                continue
+            link = urlsplit(child.attrGet("href"))
+            if link.scheme or link.netloc or not link.path or link.path.startswith("/"):
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(source_path), link.path))
+            if target in routes:
+                destination = routes[target]
+                relative = posixpath.relpath(destination, output_dir)
+                if destination.endswith("/"):
+                    relative += "/"
+                child.attrSet("href", urlunsplit(("", "", relative, link.query, link.fragment)))
+    return MARKDOWN.renderer.render(tokens, MARKDOWN.options, {})
+
+
+def source_links(p, catalog):
+    sources = {s["id"]: s for s in catalog["sources"]}
+    return [f'- `{i}` · [{sources[i]["title"]}]({sources[i]["url"]}) · {sources[i]["publisher"]} · 访问 {sources[i]["accessed_at"]}'
+            for i in p.get("source_ids", [])]
 
 
 def markdown_entry(p, catalog):
@@ -113,10 +143,8 @@ def markdown_entry(p, catalog):
         lines += ['','## 观察指标','']+[f'- {m["label"]}（{m["unit"]}）：{m["method"]}' for m in p['measurements']]+['','状态：proposed（尚未执行）。','']
     if p['kind']=='experiment':
         lines += ['## 原始记录','','```json',as_json(p).strip(),'```','']
-    sources={s['id']:s for s in catalog['sources']}
-    ids=p.get('source_ids',[])+[i for h in p.get('hypotheses',[]) for i in h['source_ids']]
-    if ids:
-        lines+=['## 来源','']+[f'- [{sources[i]["title"]}]({sources[i]["url"]}) · {sources[i]["publisher"]} · 访问 {sources[i]["accessed_at"]}' for i in dict.fromkeys(ids)]
+    if p.get("source_ids"):
+        lines += ["## 来源", ""] + source_links(p, catalog)
     lines += ['', '保留未知、失败与适用范围；本页面不授予操作设备或发布数据的权限。', '']
     return '\n'.join(lines)
 
@@ -171,7 +199,7 @@ def package_skills(root, destination):
         for directory in ['data','schemas','templates','tools','docs','protocols','evals','governance','website','tests','skills']:
             for path in public_files(root/directory):
                 items.append((f'{skill.name}/references/repository/{path.relative_to(root).as_posix()}',path.read_bytes()))
-        for name in ['project.json','requirements.txt','AGENTS.md','LICENSE','CONTRIBUTING.md']:
+        for name in ['project.json','requirements.txt','AGENTS.md','LICENSE','CONTRIBUTING.md','README.md']:
             items.append((f'{skill.name}/references/repository/{name}',(root/name).read_bytes()))
         target=destination/f'{skill.name}.zip';zip_files(target,items);paths.append(target)
     return paths
@@ -179,6 +207,7 @@ def package_skills(root, destination):
 
 def build_site(root, output=None, site_url=None):
     root=Path(root).resolve();output=Path(output or root/'dist').resolve()
+    library = read_public_library(root)
     if output == root or root.is_relative_to(output):raise ValueError('Refusing unsafe output directory')
     if output.exists():shutil.rmtree(output)
     output.mkdir(parents=True)
@@ -191,32 +220,79 @@ def build_site(root, output=None, site_url=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     meta=read_json(root/'project.json');origin=safe_site_url(site_url or os.environ.get('SITE_URL') or meta.get('site_url'))
-    catalog={'meta':meta,'problems':records(root,'problems'),'protocols':records(root,'protocols'),'experiments':records(root,'experiments'),'sources':read_json(root/'data/sources.json')}
+    catalog = {'meta': meta, 'sources': library.sources}
+    companions = [root / name for name in ('README.md', 'AGENTS.md', 'CONTRIBUTING.md')]
+    for directory, suffix in [('docs', '.md'), ('templates', '.md'), ('schemas', '.json')]:
+        companions.extend(p for p in public_files(root / directory) if p.suffix == suffix)
+    companions.extend(p for p in public_files(root / 'skills')
+                      if p.name == 'SKILL.md' and p.parent.parent == root / 'skills')
+    article_routes = {p.relative_to(root).as_posix(): p.relative_to(root).as_posix() for p in companions}
+    article_routes.update({'data/sources.md': 'data/sources.md', 'CONTRIBUTING.md': 'contributing/', 'README.md': './'})
+    for kind, entries in library.records.items():
+        catalog[kind + 's'] = [record for record, _ in entries.values()]
+        for record, filename in entries.values():
+            article_routes[filename] = f'{kind}s/{record["id"]}/'
     meta['generated_from']=knowledge_hash(root)
     meta['counts']={key:len(catalog[key]) for key in ('problems','protocols','experiments')}
     meta['downloads']={'diagnose':'downloads/print-diagnose.zip','maintain':'downloads/printlab-maintain.zip'}
     write(output/'catalog.json',as_json(catalog))
     home=(root/'website/index.html').read_text(encoding='utf-8')
     problem_cards=''.join(problem_card(p) for p in catalog['problems'])
-    home=render(home,'Open PrintLab · 开放 3D 打印知识与实验室',meta['description'],problem_cards,'','./',catalog,origin,{'@context':'https://schema.org','@type':'WebSite','name':meta['name'],'description':meta['description'],'inLanguage':'zh-CN',**({'url':origin+'/'} if origin else {})})
+    home=render(home,'Open PrintLab · AI 打印问题诊断',meta['description'],problem_cards,'','./',catalog,origin,{'@context':'https://schema.org','@type':'WebSite','name':meta['name'],'description':meta['description'],'inLanguage':'zh-CN',**({'url':origin+'/'} if origin else {})})
     home=home.replace('<!-- STATIC_PROTOCOLS -->',''.join(protocol_card(p) for p in catalog['protocols']))
     experiments='<div class="empty-state"><h3>第一份真实打印记录，等你加入。</h3><p>当前收录参考资料与待执行协议。真实实验记录为 0，不用示例数据充当验证。</p><a href="#contribute">贡献你的实验</a></div>' if not catalog['experiments'] else '<ul>'+''.join(f'<li><a href="experiments/{esc(p["id"])}/">{esc(p["title"])}</a> · {esc(p["status"])}</li>' for p in catalog['experiments'])+'</ul>'
     home=home.replace('<!-- STATIC_EXPERIMENTS -->',experiments)
     write(output/'index.html',home)
     shell=(root/'website/page-shell.html').read_text(encoding='utf-8')
-    routes=[''];machine_links=[]
-    for group,detail in [('problems',lambda p:detail_problem(p,catalog)),('protocols',lambda p:detail_protocol(p,catalog)),('experiments',detail_experiment)]:
+    contribution = (root / 'CONTRIBUTING.md').read_text(encoding='utf-8')
+    contribution_html = markdown_html(MARKDOWN.parse(contribution), 'CONTRIBUTING.md', 'contributing/', article_routes)
+    write(output / 'contributing/index.html', render(
+        shell, '写一篇打印指南 · Open PrintLab', '用 Markdown 贡献问题指南、来源与试打方案。',
+        f'<article class="article-content">{contribution_html}</article>', 'contributing/', '../', catalog, origin,
+    ))
+    routes = ['', 'contributing/']
+    machine_links = []
+    for group in ('problems', 'protocols', 'experiments'):
         for p in catalog[group]:
             path=f'{group}/{p["id"]}/';routes.append(path)
+            _, filename = library.records[p['kind']][p['id']]
+            article = library.articles.get(filename)
+            intro = f'<h1>{esc(p["title"])}</h1><p class="article-lead">{esc(p.get("summary", ""))}</p>'
+            markdown_url = './index.md'
+            markdown = markdown_entry(p, catalog)
+            if article:
+                title, lead, *sections = article.blocks
+                lead_tokens = lead.to_tokens()
+                lead_tokens[0].attrSet("class", "article-lead")
+                intro = markdown_html(title.to_tokens() + lead_tokens, filename, path, article_routes)
+                tokens = [token for block in sections for token in block.to_tokens()]
+                body = markdown_html(tokens, filename, path, article_routes)
+                markdown_url = posixpath.relpath(filename, path)
+                reading_copy = article.source.rstrip() + '\n\n## 来源链接\n\n' + '\n'.join(source_links(p, catalog)) + '\n'
+                write(output / filename, reading_copy)
+                markdown += f'\n[完整 Markdown 原文及出处]({markdown_url})\n'
+                machine_links.append(f'- [{p["title"]}]({filename}) · [网页]({path}) — {p["summary"]}')
+            else:
+                body = None
+                machine_links.append(f'- [{p["title"]}]({path}index.md) — {p.get("summary",p.get("purpose",""))}')
+            if group == 'experiments':
+                content = detail_experiment(p)
+            elif group == 'problems':
+                content = detail_problem(p, catalog, intro, body, markdown_url)
+            else:
+                content = detail_protocol(p, catalog, intro, body, markdown_url)
             structured={'@context':'https://schema.org','@type':'TechArticle','headline':p['title'],'description':p.get('summary',p.get('purpose','')),'inLanguage':'zh-CN','license':'https://creativecommons.org/licenses/by/4.0/','author':{'@type':'Organization','name':'Open PrintLab contributors'},'citation':[s['url'] for s in catalog['sources'] if s['id'] in p.get('source_ids',[])]}
             if p.get('updated_at'):structured['dateModified']=p['updated_at']
             if origin:structured['url']=origin+'/'+path;structured['mainEntityOfPage']=origin+'/'+path
-            write(output/path/'index.html',render(shell,p['title']+' · Open PrintLab',p.get('summary',p.get('purpose','')),detail(p),path,'../../',catalog,origin,structured))
-            write(output/path/'index.md',markdown_entry(p,catalog));write(output/path/'record.json',as_json(p))
-            machine_links.append(f'- [{p["title"]}]({path}index.md): {p.get("summary",p.get("purpose",""))}')
+            write(output/path/'index.html',render(shell,p['title']+' · Open PrintLab',p.get('summary',p.get('purpose','')),content,path,'../../',catalog,origin,structured))
+            write(output/path/'index.md',markdown)
+            write(output/path/'record.json',as_json(p))
     write(output/'llms.txt','# Open PrintLab\n\n> 开放的 FFF 打印问题、可复现实验协议与 Agent Skills。\n\n参考指导不等于实测。请读取每页适用条件、来源和证据状态；未知条件不得推测补齐。用户自己的 AI 提供模型与工具权限。\n\n## 知识与实验\n\n'+'\n'.join(machine_links)+'\n\n## 规范与能力包\n\n- [治理规范](docs/governance.md)\n- [打印指南](docs/printing-guide.md)\n- [贡献指南](CONTRIBUTING.md)\n- [诊断 Skill](downloads/print-diagnose.zip)\n- [维护 Skill](downloads/printlab-maintain.zip)\n')
-    for p in sorted((root/'docs').glob('*.md')):write(output/'docs'/p.name,p.read_text(encoding='utf-8'))
-    for name in ['CONTRIBUTING.md','AGENTS.md']:write(output/name,(root/name).read_text(encoding='utf-8'))
+    for companion in companions:
+        relative = companion.relative_to(root)
+        write(output / relative, companion.read_text(encoding='utf-8'))
+    if (root / 'data/sources.md').is_file():
+        write(output / 'data/sources.md', (root / 'data/sources.md').read_text(encoding='utf-8'))
     write(output/'sources.json',as_json(catalog['sources']))
     if origin:
         write(output/'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{esc(origin+"/"+path)}</loc></url>' for path in routes)+'</urlset>\n')
