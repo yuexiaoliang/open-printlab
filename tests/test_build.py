@@ -1,5 +1,4 @@
 """Functional coverage: adding data must add every public discovery surface."""
-import copy
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +12,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from build import build_site, safe_site_url
+from validate import read_public_library, validate_repository
 
 
 class DataDrivenBuildTests(unittest.TestCase):
@@ -22,8 +22,8 @@ class DataDrivenBuildTests(unittest.TestCase):
     def tearDown(self):self.temp.cleanup()
 
     def test_added_data_appears_in_pages_index_markdown_sitemap_and_skill(self):
-        first=next((self.root/'data/problems').glob('*.json'))
-        p=json.loads(first.read_text());p['id']='new-data-without-code-changes';p['title']='新增数据验证';p['evidence']['experiment_ids']=[]
+        p, _ = next(iter(read_public_library(self.root).records['problem'].values()))
+        p['id']='new-data-without-code-changes';p['title']='新增数据验证';p['evidence']['experiment_ids']=[]
         (self.root/'data/problems'/f'{p["id"]}.json').write_text(json.dumps(p,ensure_ascii=False))
         manifest=build_site(self.root,site_url='https://printlab.example')
         out=self.root/'dist';route=f'problems/{p["id"]}/'
@@ -41,6 +41,56 @@ class DataDrivenBuildTests(unittest.TestCase):
         build_site(self.root);obsolete=self.root/'dist/obsolete.html';obsolete.write_text('old')
         build_site(self.root);self.assertFalse(obsolete.exists())
 
+    def test_markdown_contribution_reaches_readers_and_both_skills(self):
+        def add_article(kind, name, replacements):
+            path = self.root / 'data' / (kind + 's') / (name + '.md')
+            text = (self.root / 'templates' / (kind + '.md')).read_text()
+            for old, new in replacements.items():
+                text = text.replace(old, new)
+            path.write_text(text, encoding='utf-8')
+            return path
+
+        guide = add_article('problem', 'guide-test', {
+            'YYYY-MM-DD': '2026-12-01', 'source-id': 'prusa-stringing',
+            '用用户会说的话描述打印问题': '临时排查指南', 'aliases = []': 'aliases = ["检索样例"]',
+        })
+        protocol = add_article('protocol', 'protocol-test', {'problem-id': 'guide-test', 'source-id': 'prusa-stringing'})
+        extra = '\n## 补充判断\n\n观察**细节**后再看[测试方案](../protocols/protocol-test.md)。\n\n<i>原样展示</i>\n'
+        guide.write_text(guide.read_text() + extra)
+        manifest = build_site(self.root, site_url='https://printlab.example')
+        site = self.root / 'dist'
+        page = site / 'problems/guide-test'
+        rendered = (page / 'index.html').read_text()
+        self.assertIn('<strong>细节</strong>', rendered)
+        self.assertIn('&lt;i&gt;原样展示&lt;/i&gt;', rendered)
+        self.assertIn('href="../../protocols/protocol-test/"', rendered)
+        self.assertIn('https://help.prusa3d.com/', rendered)
+        self.assertIn(extra.strip(), (page / 'index.md').read_text())
+        self.assertIn('临时排查指南', (site / 'index.html').read_text())
+        self.assertIn('data/problems/guide-test.md', (site / 'llms.txt').read_text())
+        self.assertIn('problems/guide-test/', (site / 'sitemap.xml').read_text())
+        self.assertIn('protocols/protocol-test/', manifest['routes'])
+        catalog = json.loads((site / 'catalog.json').read_text())
+        item = next(p for p in catalog['problems'] if p['id'] == 'guide-test')
+        self.assertEqual(item['aliases'], ['检索样例'])
+        self.assertEqual(item, json.loads((page / 'record.json').read_text()))
+        self.assertEqual(item['hypotheses'][0]['source_ids'], ['prusa-stringing'])
+        self.assertIn('<table>', (site/'protocols/protocol-test/index.html').read_text())
+        for package in (site / 'downloads').glob('*.zip'):
+            with zipfile.ZipFile(package) as archive:
+                for path in (guide, protocol):
+                    member = f'{package.stem}/references/repository/{path.relative_to(self.root)}'
+                    self.assertEqual(archive.read(member), path.read_bytes())
+        guide.write_text(guide.read_text().replace('观察**细节**', '观察**新细节**'))
+        updated = build_site(self.root)
+        self.assertNotEqual(manifest['knowledge_hash'], updated['knowledge_hash'])
+        self.assertIn('<strong>新细节</strong>', (page / 'index.html').read_text())
+
+        # An older JSON checkout and a Markdown checkout can each be read,
+        # but a second editable record for the same ID must fail.
+        guide.with_suffix('.json').write_text(json.dumps(item))
+        self.assertIn('duplicate_id', {f['code'] for f in validate_repository(self.root)})
+
     def test_private_history_stays_local_and_works_from_distributed_skill(self):
         secret_title = f'private-fixture-{Path(self.temp.name).name}'
 
@@ -56,7 +106,8 @@ class DataDrivenBuildTests(unittest.TestCase):
         self.assertEqual(create(self.root, 'local-only').returncode, 0)
         plan_path = self.root / '.local/experiments/local-only.json'
         plan = json.loads(plan_path.read_text())
-        protocol = self.root / 'data/protocols' / (plan['protocol_id'] + '.json')
+        _, relative_path = read_public_library(self.root).records['protocol'][plan['protocol_id']]
+        protocol = self.root / relative_path
         revision = 'sha256:' + hashlib.sha256(protocol.read_bytes()).hexdigest()
         self.assertEqual(plan['versions']['protocol_revision'], {'value': revision, 'unknown_reason': None})
         checked = cli(self.root, 'validate', '--local')
@@ -109,9 +160,12 @@ class DataDrivenBuildTests(unittest.TestCase):
         self.assertNotIn('rel="canonical"',(self.root/'dist/index.html').read_text())
 
     def test_data_is_escaped_and_json_ld_cannot_close_script(self):
-        pth=next((self.root/'data/problems').glob('*.json'));p=json.loads(pth.read_text());p['title']='</script><script>alert(1)</script>'
-        pth.write_text(json.dumps(p));build_site(self.root,site_url='https://printlab.example')
-        page=(self.root/'dist/problems'/p['id']/'index.html').read_text()
+        p, _ = next(iter(read_public_library(self.root).records['problem'].values()))
+        p['id'] = 'escaped-title'
+        p['title']='</script><script>alert(1)</script>'
+        (self.root/'data/problems/escaped-title.json').write_text(json.dumps(p))
+        build_site(self.root,site_url='https://printlab.example')
+        page=(self.root/'dist/problems/escaped-title/index.html').read_text()
         self.assertNotIn('<script>alert(1)</script>',page)
         self.assertIn('&lt;script&gt;',page)
 

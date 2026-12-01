@@ -39,7 +39,7 @@ def main():
         if head!=expected or actual!=expected:raise ValueError('PR or checkout changed; rerun on current HEAD')
         policy=json.loads((args.base/'governance/policy.json').read_text(encoding='utf-8'))
         report=assess_changes(args.base,args.candidate)
-        # Validators and schemas both come from the trusted base. Candidate JSON is input only.
+        # Validators, Markdown parser and schemas come from the trusted base.
         findings=validate_repository(args.candidate,schema_root=args.base/'schemas')
         comments=[]
         if report['requires_review']:

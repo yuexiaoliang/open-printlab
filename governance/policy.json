@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "maintainers": ["yuexiaoliang"],
   "approval_prefix": "PrintLab-Approve:",
   "ordinary_prefixes": ["data/problems/", "data/protocols/", "data/experiments/", "data/evidence/"],
-  "ordinary_files": ["data/sources.json"],
+  "ordinary_files": ["data/sources.json", "data/sources.md"],
   "immutable_prefixes": ["data/experiments/", "data/evidence/"],
   "notes": "Rule changes are evaluated using the target branch policy. Explicit maintainer approval is commit-specific. Approval identity does not distinguish a person from an agent holding the same credentials."
 }

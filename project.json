@@ -1,10 +1,10 @@
 {
   "name": "Open PrintLab",
-  "version": "0.2.0",
-  "policy_version": "1.0.0",
+  "version": "0.3.0",
+  "policy_version": "1.1.0",
   "knowledge_version": "2026.12.01",
   "repository_url": "https://github.com/yuexiaoliang/open-printlab",
   "site_url": null,
   "language": "zh-CN",
-  "description": "从打印现象到可复现实验：开放的 3D 打印问题库、测试协议与 Agent Skills。"
+  "description": "用自己的 AI 排查 FFF 打印问题。按现象查找有来源的 Markdown 指南，跟着检查，并根据结果决定下一步。"
 }
