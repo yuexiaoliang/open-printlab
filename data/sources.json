@@ -134,5 +134,21 @@
     "publisher": "Prusa Research",
     "accessed_at": "2026-12-01",
     "license_note": "仅保存链接、出处和原创概述；来源原文及插图的权利归原作者或发布方，CC-BY-4.0 不覆盖来源原文。"
+  },
+  {
+    "id": "bambu-studio-lettering-8937",
+    "title": "Colored text disappear when sliced · BambuStudio #8937",
+    "url": "https://github.com/bambulab/BambuStudio/issues/8937",
+    "publisher": "BambuStudio GitHub 项目（用户报告与贡献者回复）",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅链接原帖并以原创文字概述。原帖、图片及所附工程的权利归各自作者。"
+  },
+  {
+    "id": "prusa-arachne-perimeter-generator",
+    "title": "Arachne perimeter generator",
+    "url": "https://help.prusa3d.com/article/arachne-perimeter-generator_352769",
+    "publisher": "Prusa Research",
+    "accessed_at": "2026-12-01",
+    "license_note": "仅保存链接与原创概述，图文权利归原发布方。"
   }
 ]
