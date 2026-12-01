@@ -8,6 +8,7 @@ import tomllib
 
 from markdown_it import MarkdownIt
 from markdown_it.tree import SyntaxTreeNode
+from ruamel.yaml import YAML, YAMLError
 
 
 MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -108,15 +109,35 @@ def hypotheses(blocks):
     return result
 
 
-def parse_article(text: str, kind: str, record_id: str) -> Article:
+def split_front_matter(text: str) -> tuple[dict, list[str]]:
     lines = text.splitlines(keepends=True)
-    if not lines or lines[0].strip() != "+++":
-        raise ValueError("文章开头需要 +++ 包围的 TOML 属性")
-    end = next((i for i, line in enumerate(lines[1:], 1) if line.strip() == "+++"), None)
-    if end is None:
-        raise ValueError("文章属性缺少结束的 +++")
-    meta = tomllib.loads("".join(lines[1:end]))
-    body_lines = lines[end + 1:]
+    legacy = bool(lines and lines[0].strip() == "+++")
+    marker = "+++" if legacy else "---"
+    # An indented --- inside a YAML block scalar is part of its text.
+    trim = str.strip if legacy else str.rstrip
+    if not lines or trim(lines[0]) != marker:
+        raise ValueError("文章开头需要用 --- 包围的 YAML 文档头")
+    for end, line in enumerate(lines[1:], 1):
+        if trim(line) == marker:
+            break
+    else:
+        raise ValueError(f"文章属性缺少结束的 {marker}")
+    header = "".join(lines[1:end])
+    if legacy:
+        attributes = tomllib.loads(header)
+    else:
+        parser = YAML(typ="safe", pure=True)
+        try:
+            attributes = parser.load(header)
+        except YAMLError as exc:
+            raise ValueError(f"YAML 文档头格式有误：{exc}") from exc
+        if not isinstance(attributes, dict) or not all(isinstance(key, str) for key in attributes):
+            raise ValueError("YAML 文档头需要使用文字字段名的键值表")
+    return attributes, lines[end + 1:]
+
+
+def parse_article(text: str, kind: str, record_id: str) -> Article:
+    meta, body_lines = split_front_matter(text)
     blocks = SyntaxTreeNode(MARKDOWN.parse("".join(body_lines))).children
     if len(blocks) < 2 or blocks[0].tag != "h1" or blocks[1].type != "paragraph":
         raise ValueError("正文以一个一级标题和一段摘要开头")
