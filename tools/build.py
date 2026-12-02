@@ -271,10 +271,14 @@ def build_site(root, output=None, site_url=None):
                 reading_copy = article.source.rstrip() + '\n\n## 来源链接\n\n' + '\n'.join(source_links(p, catalog)) + '\n'
                 write(output / filename, reading_copy)
                 markdown += f'\n[完整 Markdown 原文及出处]({markdown_url})\n'
-                machine_links.append(f'- [{p["title"]}]({filename}) · [网页]({path}) — {p["summary"]}')
+                index_link = f'[{p["title"]}]({filename}) · [网页]({path})'
             else:
                 body = None
-                machine_links.append(f'- [{p["title"]}]({path}index.md) — {p.get("summary",p.get("purpose",""))}')
+                index_link = f'[{p["title"]}]({path}index.md)'
+            summary = p.get('summary', p.get('purpose', ''))
+            if p.get('aliases'):
+                summary += ' · ' + '、'.join(p['aliases'])
+            machine_links.append(f'- {index_link} — {summary}')
             if group == 'experiments':
                 content = detail_experiment(p)
             elif group == 'problems':
@@ -287,7 +291,7 @@ def build_site(root, output=None, site_url=None):
             write(output/path/'index.html',render(shell,p['title']+' · Open PrintLab',p.get('summary',p.get('purpose','')),content,path,'../../',catalog,origin,structured))
             write(output/path/'index.md',markdown)
             write(output/path/'record.json',as_json(p))
-    write(output/'llms.txt','# Open PrintLab\n\n> 开放的 FFF 打印问题、可复现实验协议与 Agent Skills。\n\n参考指导不等于实测。请读取每页适用条件、来源和证据状态；未知条件不得推测补齐。用户自己的 AI 提供模型与工具权限。\n\n## 知识与实验\n\n'+'\n'.join(machine_links)+'\n\n## 规范与能力包\n\n- [治理规范](docs/governance.md)\n- [打印指南](docs/printing-guide.md)\n- [贡献指南](CONTRIBUTING.md)\n- [诊断 Skill](downloads/print-diagnose.zip)\n- [维护 Skill](downloads/printlab-maintain.zip)\n')
+    write(output/'llms.txt','# Open PrintLab\n\n> 开放的 FFF 打印问题、可复现实验协议与 Agent Skills。\n\n参考指导不等于实测。请读取每页适用条件、来源和证据状态；未知条件不得推测补齐。用户自己的 AI 提供模型与工具权限。\n\n## 知识与实验\n\n'+'\n'.join(machine_links)+'\n\n## 规范与能力包\n\n- [治理规范](docs/governance.md)\n- [打印指南](docs/printing-guide.md)\n- [贡献指南](CONTRIBUTING.md)\n- [通过 skills.sh 安装诊断技能](./#agents)\n- [离线诊断包](downloads/print-diagnose.zip)\n- [维护技能包](downloads/printlab-maintain.zip)\n')
     for companion in companions:
         relative = companion.relative_to(root)
         write(output / relative, companion.read_text(encoding='utf-8'))
@@ -300,7 +304,12 @@ def build_site(root, output=None, site_url=None):
     else:
         write(output/'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n')
         write(output/'robots.txt','User-agent: *\nDisallow: /\n')
-    write(output/'_headers','/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n'+('  X-Robots-Tag: noindex\n' if not origin else '')+'\n/catalog.json\n  Cache-Control: public, max-age=0, must-revalidate\n')
+    headers = '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n'
+    if not origin:
+        headers += '  X-Robots-Tag: noindex\n'
+    for route in ('/catalog.json', '/llms.txt', '/data/*', '/problems/*', '/protocols/*', '/experiments/*'):
+        headers += f'\n{route}\n  Cache-Control: public, max-age=0, must-revalidate\n'
+    write(output / '_headers', headers)
     notfound='<article class="article-content"><h1>这个页面不存在</h1><p>链接可能已变更。请返回问题库继续查找。</p><a href="/">返回首页</a></article>'
     write(output/'404.html',render(shell,'页面未找到 · Open PrintLab','页面不存在',notfound,'404.html','/',catalog,None))
     packaged=package_skills(root,output/'downloads')

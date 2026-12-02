@@ -85,17 +85,21 @@
       field.setAttribute('aria-hidden', 'true');
       document.body.append(field);
       field.select();
-      const copied = document.execCommand('copy');
-      field.remove();
-      previous?.focus();
-      return copied;
+      try {
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        field.remove();
+        previous?.focus();
+      }
     }
   }
   $$('[data-copy-target]').forEach(button => {
     button.hidden = false;
     button.addEventListener('click', async () => {
-    const target = document.getElementById(button.dataset.copyTarget);
-    if (target) notify(await copyText(target.textContent.trim()) ? '已复制，可粘贴到你正在使用的 AI 工具。' : '未能自动复制，请选中提问文字后复制。');
+      const target = document.getElementById(button.dataset.copyTarget);
+      if (target) notify(await copyText(target.innerText.trim()) ? '已复制到剪贴板。' : '请选中上方文字，手动复制。');
     });
   });
 

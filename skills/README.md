@@ -7,10 +7,12 @@
 
 这些文件是本仓库的一部分。本项目不会自动把它们安装成某个用户的个人技能。
 
-## 完整使用
+## 日常诊断
 
-能访问 checkout 的 AI 从技能目录向上两级读取仓库规范。独立分发包则将完整源码快照放在技能的 `references/repository/`，包含同一份 Markdown 问题指南、实验方案、来源登记以及 schema、CLI、模板、评测和测试。
+在打印项目目录运行 `npx skills add yuexiaoliang/open-printlab --skill print-diagnose`，选择使用的助手。安装后的技能按现象从[官网索引](https://printlab.yuexiaoliang.com/llms.txt)选择指南，在线 Markdown 附有对应的一手来源。直接阅读和讨论不需要构建网站或安装 Python 依赖。
 
-**不要只复制 `SKILL.md`。** 单独的指令文件缺少知识、协议和校验工具，不能提供本项目约定的完整行为。使用根目录的 `python3 tools/printlab.py package` 生成分发包；包内快照有自己的版本，正式贡献需回到目标仓库 checkout 复核和修改。
+## 离线、实验记录和维护
 
-两个技能都调用相同的 `python3 tools/printlab.py`。它们不包含独立参数库，也不直接控制打印机。结构校验与行为评测、AI 审查与实物复验需要分别报告。
+根目录的 `python3 tools/printlab.py package` 生成两个完整分发包。在 ZIP 内，规范知识和工具在技能的 `references/repository/`。源码仓库中的技能从项目根目录读取同一套资料。离线使用时解压完整文件夹。
+
+在打印项目保存正式实验记录时，使用源码或完整包中的 CLI 和它的 Python 依赖，为 `new-experiment`、`validate --local`、`history` 指定 `--workspace .`。维护者使用 `printlab-maintain` 在目标仓库复核和修改贡献。结构校验、AI 行为评测和实物复验分别报告。

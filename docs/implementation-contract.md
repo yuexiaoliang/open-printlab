@@ -28,7 +28,10 @@
 | 网站首页和文章页 | 从 Markdown 生成的静态内容，JavaScript 增强搜索和筛选 |
 | `catalog.json` 与每页的 `record.json` | 既有结构化记录，字段由对应 Schema 定义 |
 | `llms.txt` | 指向完整 Markdown 阅读版、原始出处和技能包的索引 |
+| `skills/print-diagnose/` | skills.sh 安装的诊断指令和助手配置，独立安装时按官网索引取相关文章 |
 | `downloads/*.zip` | 含正式 Markdown、来源登记和本地工具的技能快照 |
 | `data/experiments/*.json` | 一次运行的计划或报告，适用实验 Schema 及证据校验 |
 
 `python3 tools/printlab.py check` 检查数据、运行回归测试并检查前端脚本语法。`build` 生成静态站，`package` 可以单独生成技能包。生成目录可从公开仓库内容重建；私人实验独立存放在 `.local/`。
+
+线上知识随网站发布。离线 ZIP 固定本次构建的知识与工具版本。实验工具可从 `--workspace` 指定的打印项目读写私人记录和附件，知识与 Schema 始终取自工具指定的资料根目录。默认路径与旧版兼容。迁移和回读步骤见[打印与记录方法](printing-guide.md)。
