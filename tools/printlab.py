@@ -103,6 +103,15 @@ def main():
                 if result.returncode:return result.returncode
             except FileNotFoundError:
                 print('Node unavailable: JavaScript syntax check not executed',file=sys.stderr);return 2
+        policy = json.loads((root / 'governance/policy.json').read_text(encoding='utf-8'))
+        feature_tests = policy.get('feature_test_directory')
+        if feature_tests and any((root / feature_tests).glob('test_*.py')):
+            result = subprocess.run(
+                [sys.executable, '-m', 'unittest', 'discover', '-s', feature_tests, '-p', 'test_*.py', '-v'],
+                cwd=root,
+            )
+            if result.returncode:
+                return result.returncode
         print('All executable repository checks passed. Agent behavioral evals require separate execution and review.')
     elif args.command=='build':
         from build import build_site
