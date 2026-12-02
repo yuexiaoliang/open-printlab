@@ -1,12 +1,19 @@
 # Requires corresponding GitHub branch/ruleset settings; this file alone is not enforcement.
 /AGENTS.md @yuexiaoliang
 /docs/governance.md @yuexiaoliang
+/docs/deployment.md @yuexiaoliang
+/docs/implementation-contract.md @yuexiaoliang
+/docs/licensing.md @yuexiaoliang
 /.github/ @yuexiaoliang
 /governance/ @yuexiaoliang
 /schemas/ @yuexiaoliang
-/tools/ @yuexiaoliang
-/tests/ @yuexiaoliang
-/skills/ @yuexiaoliang
+/tools/build.py @yuexiaoliang
+/tools/change_guard.py @yuexiaoliang
+/tools/knowledge.py @yuexiaoliang
+/tools/policy_gate.py @yuexiaoliang
+/tools/printlab.py @yuexiaoliang
+/tools/validate.py @yuexiaoliang
+/tests/test_*.py @yuexiaoliang
+/skills/*/ @yuexiaoliang
 /requirements.txt @yuexiaoliang
-/project.json @yuexiaoliang
 /wrangler.toml @yuexiaoliang

@@ -1,9 +1,22 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "maintainers": ["yuexiaoliang"],
   "approval_prefix": "PrintLab-Approve:",
   "ordinary_prefixes": ["data/problems/", "data/protocols/", "data/experiments/", "data/evidence/"],
   "ordinary_files": ["data/sources.json", "data/sources.md"],
+  "editable_guidance_prefixes": ["data/problems/", "data/protocols/"],
+  "development_files": [
+    "README.md", "CONTRIBUTING.md", "data/README.md", "protocols/README.md", "skills/README.md",
+    "templates/problem.md", "templates/protocol.md", "tools/site_views.py"
+  ],
+  "development_extensions": {
+    "docs/": [".md"],
+    "website/": [".html", ".css", ".js", ".md", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff", ".woff2"]
+  },
+  "protected_files": ["docs/governance.md", "docs/deployment.md", "docs/implementation-contract.md", "docs/licensing.md"],
+  "protected_prefixes": ["website/functions/"],
+  "release_metadata_fields": ["version", "knowledge_version", "description"],
+  "feature_test_directory": "tests/features",
   "immutable_prefixes": ["data/experiments/", "data/evidence/"],
   "notes": "Rule changes are evaluated using the target branch policy. Explicit maintainer approval is commit-specific. Approval identity does not distinguish a person from an agent holding the same credentials."
 }
